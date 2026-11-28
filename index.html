@@ -1038,6 +1038,43 @@ function hasLevelCleared(profileIndex, clef, level) {
   return !!(best20 && best20.accuracy >= 90);
 }
 
+/* 2026-11-26：同じレベルで何回か合格してから つぎのレベルへ すすめる（くろおんぷ・レベル1〜4だけ。
+   いろおんぷ・レベル5（マスターのしくみ）・6つのド・10問は 今のまま）。
+   すすめる回数は この1か所だけで 決める。 */
+const LEVEL_ADVANCE_PASS_COUNT = 3;
+function levelPassCountKey(idx, clef, level) { return `fy_lvpass_${idx}_${clef}_${level}`; }
+function getLevelPassCount(idx, clef, level) { return Storage.getNumber(levelPassCountKey(idx, clef, level), 0); }
+/* 20問・90%いじょうで ごうかくした ときに よぶ。回数を 1ふやして（上限は すすめる回数まで）、新しい回数を かえす。 */
+function addLevelPassCount(idx, clef, level) {
+  const n = Math.min(LEVEL_ADVANCE_PASS_COUNT, getLevelPassCount(idx, clef, level) + 1);
+  Storage.set(levelPassCountKey(idx, clef, level), n);
+  return n;
+}
+/* そのレベルで「つぎのレベルへ すすめる」状態か（レベル5は マスターのしくみ＝hasLevelCleared の まま）。 */
+function isLevelAdvanceReady(idx, clef, level) {
+  if (level >= 5) return hasLevelCleared(idx, clef, level);
+  if (Storage.get(`onpu_debug_unlocked_${idx}`)) return true;
+  return getLevelPassCount(idx, clef, level) >= LEVEL_ADVANCE_PASS_COUNT;
+}
+/* 結果画面（20問・90%いじょうで ごうかく）の「もういちど20問／つぎのレベルへ」ボタンを つくる。
+   くろおんぷ・レベル1〜4だけで つかう（いろおんぷ・レベル5は べつの しくみの まま）。 */
+function renderLevelProgressButtons(idx, clef, level) {
+  const passCount = addLevelPassCount(idx, clef, level);
+  const ready = passCount >= LEVEL_ADVANCE_PASS_COUNT;
+  fyGlowCss();
+  let html = "";
+  if (ready) {
+    html += `<button class="select-button accent fyPulseRing" onclick="goToNextLevelClef('${clef}', ${level + 1})">🚀 つぎの レベルへ！</button>`;
+    html += `<button class="select-button" style="margin-top:6px;" onclick="start20QuestionTraining()">もういちど 20問にチャレンジ</button>`;
+  } else {
+    const remain = LEVEL_ADVANCE_PASS_COUNT - passCount;
+    html += `<div style="font-size:13px;font-weight:800;color:#5b4636;line-height:1.6;margin:4px 0 8px;">ごうかく ${passCount}かいめ！<br>あと${remain}かい ごうかくすると、つぎの レベルへ すすめるよ</div>`;
+    html += `<button class="select-button accent fyPulseRing" onclick="start20QuestionTraining()">もういちど 20問にチャレンジ</button>`;
+    html += `<button class="select-button" style="margin-top:6px;font-size:13px;padding:8px;" onclick="goToNextLevelClef('${clef}', ${level + 1})">つぎの レベルへ すすむ</button>`;
+  }
+  return html;
+}
+
 function getDoTestBest(profileIndex) { return Storage.get(`onpu_do_test_best_${profileIndex}`); }
 
 /* 2026-11-24：端末の現地時間（日本時間）で日付の文字列を作る。
@@ -1358,7 +1395,7 @@ function fyToggleGlow(kind) {
 })();
 /* 🔢 版の ばんごう（テスト中だけ トップ画面の いちばん上に 出す。公開の まえに SHOW_VERSION を false に する） */
 var SHOW_VERSION = true;
-var FY_INDEX_VER = "1124i";
+var FY_INDEX_VER = "1124k";
 function fyShowVersion() {
   try {
     var el = document.getElementById("fyVerBar"); if (!el || !SHOW_VERSION) return;
@@ -1914,19 +1951,35 @@ function createLevelButtons() {
   if (selectedClef === "all" && fyMeijinGlowNow(activeProfileIndex)) {
     const bn = document.createElement("div");
     bn.style.cssText = "background:#fff3b0;border:3px solid #d4a017;border-radius:14px;padding:10px 12px;font-weight:900;font-size:15px;color:#5a3a00;text-align:center;line-height:1.5;";
-    bn.innerHTML = "🏅 ふよみ名人を めざそう！<br><span style=\"font-size:12px;font-weight:700;\">レベル5の 20もんを ぜんぶ いっぱつで せいかい！ これを 100かい れんぞくで 名人だよ</span>";
+    /* 2026-11-26：むかしの「連続100回」の 文を、今の しくみ（半期の 通算回数で 銅・銀・金メダル、
+       金メダルが ふよみ名人）に 合わせた。○＝いまの期の 金メダルの 回数、△＝いまの期の 回数。
+       まちがえても へらないことが わかるように「あつめよう」と書く。 */
+    let goldNeed = 200, nowCnt = 0;
+    try {
+      if (window.fyJmpHalfId && window.fyJmpHalfRanks) {
+        const curId = window.fyJmpHalfId(new Date());
+        const ranks = window.fyJmpHalfRanks(curId);
+        goldNeed = ranks[ranks.length - 1];
+        const storedId = Storage.get(`fy_half_id_${activeProfileIndex}`, curId);
+        nowCnt = (storedId === curId) ? Storage.getNumber(`fy_half_cnt_${activeProfileIndex}`, 0) : 0;
+      }
+    } catch (e) {}
+    bn.innerHTML = "🏅 ふよみ名人を めざそう！<br><span style=\"font-size:12px;font-weight:700;\">レベル5の 20もんを ぜんぶ いっぱつで せいかいした かいすうを あつめよう。<br>いまの きかんで " + goldNeed + "かい あつめると 金メダル（ふよみ名人）だよ（いま " + nowCnt + "かい）<br><span style=\"font-weight:500;font-size:11px;\">（とちゅうで まちがえても、ここまでの かいすうは へりません）</span></span>";
     list.appendChild(bn);
   }
   const colorMode = (selectedClef === "treble" || selectedClef === "bass") && fyColorOn(activeProfileIndex, selectedClef);
   /* 🏫 教室用（見本）の あいだは、「色おんぷは レベル1だけ」の せいげんを かけない（見本なので、色おんぷの まま レベル5まで 見せたい） */
   const fyDemoColorBypass = !!(window.fyDemoOn && window.fyDemoOn());
-  /* 📍 いまここ：ひらいている レベルのうち、まだ ごうかくしていない いちばん したの レベルを ひからせる */
+  /* 📍 いまここ：ひらいている レベルのうち、まだ「つぎのレベルへ すすめる」状態に なっていない
+     いちばん したの レベルを ひからせる（くろおんぷは 合格3回に なるまで、ここに とどめる。
+     いろおんぷ・ロックの しくみは 今のまま＝1回 合格で じゅうぶん） */
   let fyHereLv = 0;
   try {
     for (let lv = 1; lv <= 5; lv++) {
       const lk = (lv > 1 && !isDebugUnlocked && !hasLevelCleared(activeProfileIndex, selectedClef, lv - 1)) || (lv > 1 && colorMode && !fyDemoColorBypass);
       if (lk) break;
-      if (!hasLevelCleared(activeProfileIndex, selectedClef, lv)) { fyHereLv = lv; break; }
+      const doneEnough = colorMode ? hasLevelCleared(activeProfileIndex, selectedClef, lv) : isLevelAdvanceReady(activeProfileIndex, selectedClef, lv);
+      if (!doneEnough) { fyHereLv = lv; break; }
     }
     if (!document.getElementById("fyHereCss")) { const hs = document.createElement("style"); hs.id = "fyHereCss"; hs.textContent = "@keyframes fyHr{0%{box-shadow:0 0 0 0 rgba(255,152,0,.85)}100%{box-shadow:0 0 0 14px rgba(255,152,0,0)}}.fyHere{animation:fyHr 1.2s ease-out infinite;outline:3px solid #ffb300}"; document.head.appendChild(hs); }
   } catch (e) {}
@@ -2259,6 +2312,7 @@ function showResultScreen() {
       btnWrap.innerHTML += `<button class="select-button" style="margin-top:6px;" onclick="start20QuestionTraining()">20問トレーニングに すすむ</button>`;
     } else if (targetValue >= 20 && isPerfect) {
       let isAllCase = false;
+      let usedLevelProgress = false;
       if (fyColorActive()) {
         const pk = `fy_color_perfect_${activeProfileIndex}_${selectedClef}`;
         const pn = Storage.getNumber(pk, 0) + 1; Storage.set(pk, pn);
@@ -2271,7 +2325,8 @@ function showResultScreen() {
           btnWrap.innerHTML += `<button class="select-button accent" onclick="start20QuestionTraining()">もういちど 20問にチャレンジ</button>`;
         }
       } else if (selectedLevel < 5) {
-        btnWrap.innerHTML += `<button class="select-button accent" onclick="goToNextLevelClef('${selectedClef}', ${selectedLevel + 1})">🚀 つぎの レベルへ！</button>`;
+        btnWrap.innerHTML += renderLevelProgressButtons(activeProfileIndex, selectedClef, selectedLevel);
+        usedLevelProgress = true;
       } else {
         const tCleared = hasLevelCleared(activeProfileIndex, "treble", 5);
         const bCleared = hasLevelCleared(activeProfileIndex, "bass", 5);
@@ -2291,11 +2346,16 @@ function showResultScreen() {
         /* 全カード：「もういちど20問」を一番目立たせ、表彰式ボタンは白で2番目 */
         btnWrap.innerHTML += `<button class="select-button accent" onclick="start20QuestionTraining()">もういちど 20問にチャレンジ</button>`;
         /* 「ひょうしょうしきへ」は やめた（おいわいは とった ときに 出る。あとからは「きろく」で 見る） */
-      } else if (!fyColorActive()) {
+      } else if (!fyColorActive() && !usedLevelProgress) {
         btnWrap.innerHTML += `<button class="select-button" style="margin-top:6px;" onclick="start20QuestionTraining()">もういちど 20問にチャレンジ</button>`;
       }
     } else if (targetValue >= 20 && !isPerfect) {
-      btnWrap.innerHTML += `<button class="select-button accent" onclick="start20QuestionTraining()">もういちど 20問に チャレンジ</button>`;
+      if (!fyColorActive() && selectedClef !== "do" && selectedLevel < 5) {
+        /* 2026-11-26：90〜99%の ごうかくでも、合格回数が すすめる回数に とどけば「つぎのレベルへ」を 出す */
+        btnWrap.innerHTML += renderLevelProgressButtons(activeProfileIndex, selectedClef, selectedLevel);
+      } else {
+        btnWrap.innerHTML += `<button class="select-button accent" onclick="start20QuestionTraining()">もういちど 20問に チャレンジ</button>`;
+      }
     }
   } else {
     btnWrap.innerHTML += `<button class="select-button accent" onclick="restartTrainingDirect()">もういちど チャレンジ！</button>`;
@@ -2560,6 +2620,6 @@ showSelectScreen();
    あいことば がめんが きめる（2026-11-17 から：とうろくには あいことばが 必要な ため、
    ここでは なまえの とうろく がめんを 出さない）。 */
 </script>
-<script src="app-extras.js?v=20261124i"></script>
+<script src="app-extras.js?v=20261124k"></script>
 </body>
 </html>
