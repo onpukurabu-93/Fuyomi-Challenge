@@ -2,7 +2,7 @@
 (function () { try { var st = document.createElement("style"); st.textContent = "@keyframes fyLB{0%{box-shadow:0 0 0 0 rgba(6,199,85,.85)}100%{box-shadow:0 0 0 16px rgba(6,199,85,0)}}.fyLineBlink{animation:fyLB 1.1s ease-out infinite;outline:3px solid #b9f6ca}"; document.head.appendChild(st); } catch (e) {} })();
 /* ★ 公式LINEの ID（せいとから せんせいへ おくる ボタンは、このトークを ちょくせつ ひらく） */
 window.FY_OA = "@892rfjzh";
-window.FY_EXTRAS_VER = "1124i";
+window.FY_EXTRAS_VER = "1124k";
 /* 2026-11-22：以前の テストで「あと1もんへ（テスト）」が ONの ままに なっていた 端末が あったので、1回だけ 強制的に けす */
 (function () { try { if (!localStorage.getItem("fy_cleared_test_skip_1124b")) { localStorage.removeItem("fy_test_skip"); localStorage.setItem("fy_cleared_test_skip_1124b", "1"); } } catch (e) {} })();
 /* 公式LINEを ちょくせつ ひらく（iPadでは うごいた。iPhoneでは 一覧が出る＝まちがいは おきない）。つかわない ときは false */
@@ -979,6 +979,20 @@ window.fyRestoreText = function (text, code) { return text + "\n\n▼ ここを 
       return mx;
     }
     o.lv = { t: maxClearedLevel("treble"), b: maxClearedLevel("bass"), a: maxClearedLevel("all") };
+    /* 2026-11-28：レベル1〜4の「合格の回数」（fy_lvpass_）も うつせる ように（先生の 指示）。
+       0回の ものは 入れない（コードを 小さく する ため）。 */
+    function levelPassCounts(clef) {
+      var out = {};
+      for (var lv = 1; lv <= 4; lv++) {
+        var n = (typeof getLevelPassCount === "function") ? getLevelPassCount(idx, clef, lv) : 0;
+        if (n > 0) out[lv] = n;
+      }
+      return out;
+    }
+    var pcT = levelPassCounts("treble"), pcB = levelPassCounts("bass"), pcA = levelPassCounts("all");
+    if (Object.keys(pcT).length || Object.keys(pcB).length || Object.keys(pcA).length) {
+      o.pc = { t: pcT, b: pcB, a: pcA };
+    }
     o.tr = Storage.getNumber("fy_tr5run_" + idx, 0);
     o.bs = Storage.getNumber("fy_bs5run_" + idx, 0);
     o.hf = { id: Storage.get("fy_half_id_" + idx, ""), cnt: Storage.getNumber("fy_half_cnt_" + idx, 0) };
@@ -1096,6 +1110,27 @@ window.fyRestoreText = function (text, code) { return text + "\n\n▼ ここを 
       [["t", "treble", "ト音記号"], ["b", "bass", "ヘ音記号"], ["a", "all", "全カード"]].forEach(function (pp) {
         var upTo = o.lv[pp[0]] | 0;
         if (upTo > 0 && ensureLevels(idx, pp[1], upTo)) done.push(pp[2] + " レベル" + upTo + "まで ごうかく");
+        /* 2026-11-28：合格の回数（fy_lvpass_）も もどす（数字は 大きいほうを のこす）。
+           新しい コードは o.pc を そのまま つかう。o.pc が ない 古いコードは、
+           いちばん上の 合格レベルより 下は 合格3回（すすめる回数）、いちばん上の 合格レベルは
+           合格1回に する（進んでいた子が、レベル1から「あと3回」に ならない ように）。 */
+        var advN = (typeof LEVEL_ADVANCE_PASS_COUNT === "number") ? LEVEL_ADVANCE_PASS_COUNT : 3;
+        var pcSrc = (o.pc && typeof o.pc === "object" && o.pc[pp[0]] && typeof o.pc[pp[0]] === "object") ? o.pc[pp[0]] : null;
+        for (var lv2 = 1; lv2 <= 4; lv2++) {
+          var want = 0;
+          if (pcSrc && typeof pcSrc[lv2] === "number") {
+            want = pcSrc[lv2];
+          } else if (!pcSrc && upTo > 0) {
+            if (lv2 < upTo) want = advN;
+            else if (lv2 === upTo) want = 1;
+          }
+          if (want > 0) {
+            var pcKey = "fy_lvpass_" + idx + "_" + pp[1] + "_" + lv2;
+            var curCnt = Storage.getNumber(pcKey, 0);
+            var newCnt = Math.min(advN, want);
+            if (newCnt > curCnt) Storage.set(pcKey, newCnt);
+          }
+        }
       });
     }
     if ((o.tr | 0) > Storage.getNumber("fy_tr5run_" + idx, 0)) { Storage.set("fy_tr5run_" + idx, o.tr | 0); done.push("ト音記号 れんぞく " + (o.tr | 0) + "回"); }
