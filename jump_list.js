@@ -1,20 +1,13 @@
-/* ===== チェック場所ジャンプ一覧（このファイルだけ入れ替えれば、一覧が変わります） 1124g ===== */
+/* ===== チェック場所ジャンプ一覧（このファイルだけ入れ替えれば、一覧が変わります） 1124k ===== */
 /* 先生ページ（タブ3）の一番上に ならびます。ボタンを おすと じゅんびをして その場所へ いきます。 */
 function fyJmpClear(idx, list) { list.forEach(function (k) { try { localStorage.removeItem(k + idx); } catch (e) {} }); }
 
-/* 2026-11-24：安全装置。ジャンプと「はじめの状態にもどす」は、名前が「てすと」で はじまる プレイヤーか、
-   教室用（見本）の ときだけ うごく（先生の指示）。それ以外のときは とめる。 */
-function fyJmpAllowed(idx) {
-  try {
-    var nm = (typeof profiles !== "undefined" && profiles[idx]) || "";
-    if (String(nm).indexOf("てすと") === 0) return true;
-  } catch (e) {}
-  try { if (window.fyDemoOn && window.fyDemoOn()) return true; } catch (e) {}
-  return false;
-}
+/* 2026-11-26：安全装置（名前が「てすと」で はじまる プレイヤーだけ うごく）は、公開前で
+   先生のスマホでしか つかわないので はずした。どの生徒を 選んでいても ジャンプが うごく。
+   「本当に 消しますか？」の かくにんは、index.html 側（fyRenderJumps の confirm）に あるので、
+   そのまま のこる。 */
 function fyJmpSafe(fn) {
   return function (idx) {
-    if (!fyJmpAllowed(idx)) { alert("テスト用の プレイヤーで つかってね"); return; }
     return fn(idx);
   };
 }
@@ -126,6 +119,17 @@ window.FY_JUMPS = [
     run: fyJmpSafe(function (idx) { fySkipSet(true); alert("出るように しました。トレーニングを はじめると、右上に 出ます。"); }) },
   { label: "⏩『あと1もんへ』ボタンを けす", note: "生徒に 見せる ときは けして おく",
     run: fyJmpSafe(function (idx) { fySkipSet(false); alert("けしました。"); }) },
+  { label: "📘 レベル2で 合格2回の 状態（あと1回で 次のレベルへ すすめる）", note: "ト音記号 レベル1は合格ずみ・レベル2は20問に 2回 合格ずみ。もう1回 20問に 合格すると『🚀 つぎのレベルへ！』が 目立つようになる",
+    run: fyJmpSafe(function (idx) {
+      fyJmpBase(idx);
+      fyJmpSet(idx, "treble", 2);
+      try {
+        Storage.set("fy_lvpass_" + idx + "_treble_1", 3); /* レベル1は じゅうぶん（3回）合格ずみ */
+        Storage.set("fy_lvpass_" + idx + "_treble_2", 2); /* レベル2は 2回（あと1回）*/
+      } catch (e) {}
+      selectedClef = "treble"; selectedLevel = 2;
+      try { showLevelScreen(); } catch (e2) { location.reload(); }
+    }) },
   { label: "♻ この生徒を はじめの状態に もどす", note: "記録・光り・テスト用の印を消す（名前は残る）", confirm: true,
     run: fyJmpSafe(function (idx) {
       /* 2026-11-24：キーの「どこに プレイヤー番号が 入るか」は キーの かたちで ちがう。
@@ -133,7 +137,10 @@ window.FY_JUMPS = [
          それ以外は「番号が いちばん うしろ」の かたちなので、うしろだけを 見る
          （前は (^|_)idx(_|$) で ぜんぶ 判定していたため、例えば 枠1を もどすと
          枠0の「onpu_best_20_0_treble_1」（うしろの「_1」は レベル番号）まで 消えて しまっていた）。 */
-      var CLEF_THEN = /^(onpu_best_20c?_|onpu_best_10c?_|onpu_count_best_|fy_lvfailc?_|fy_color_perfect_|fy_color_)/;
+      /* 2026-11-28：fy_lvpass_（合格の回数）も「番号の すぐ あとに clef が つづく」かたちなので、
+         ここに 入れる。入っていないと、うしろの レベル番号を 生徒番号と まちがえて、
+         ちがう 生徒の 合格回数を 消して しまう（先生が 見つけた 不具合）。 */
+      var CLEF_THEN = /^(onpu_best_20c?_|onpu_best_10c?_|onpu_count_best_|fy_lvfailc?_|fy_color_perfect_|fy_color_|fy_lvpass_)/;
       function matchesIdx(k) {
         if (CLEF_THEN.test(k)) {
           var rest = k.replace(CLEF_THEN, "");
