@@ -2,7 +2,7 @@
 (function () { try { var st = document.createElement("style"); st.textContent = "@keyframes fyLB{0%{box-shadow:0 0 0 0 rgba(6,199,85,.85)}100%{box-shadow:0 0 0 16px rgba(6,199,85,0)}}.fyLineBlink{animation:fyLB 1.1s ease-out infinite;outline:3px solid #b9f6ca}"; document.head.appendChild(st); } catch (e) {} })();
 /* ★ 公式LINEの ID（せいとから せんせいへ おくる ボタンは、このトークを ちょくせつ ひらく） */
 window.FY_OA = "@892rfjzh";
-window.FY_EXTRAS_VER = "1124r";
+window.FY_EXTRAS_VER = "1124s";
 /* 2026-11-22：以前の テストで「あと1もんへ（テスト）」が ONの ままに なっていた 端末が あったので、1回だけ 強制的に けす */
 (function () { try { if (!localStorage.getItem("fy_cleared_test_skip_1124b")) { localStorage.removeItem("fy_test_skip"); localStorage.setItem("fy_cleared_test_skip_1124b", "1"); } } catch (e) {} })();
 /* 公式LINEを ちょくせつ ひらく（iPadでは うごいた。iPhoneでは 一覧が出る＝まちがいは おきない）。つかわない ときは false */
@@ -4059,10 +4059,10 @@ window.fyRestoreText = function (text, code) { return text + "\n\n▼ ここを 
         '<button class="modal-btn" style="background:#5c6bc0;font-size:13px;padding:9px;" id="fuRestBtn">復元コードを つくる</button>' +
         '<div id="fuRestOut"></div></details>' +
         '<details id="fuCheckBox" style="margin-top:10px;border-top:2px solid #c8e6c9;"><summary style="font-size:14px;font-weight:900;color:#5b4636;padding:10px 0;">④ コードを しらべる ・ カードの 印刷</summary><div id="fuCheckSlot"></div></details>' +
-        '<details id="fuGiftBox" style="margin-top:10px;border-top:2px solid #c8e6c9;"><summary style="font-size:14px;font-weight:900;color:#5b4636;padding:10px 0;">⑤ 🎁 ポイントを プレゼント</summary>' +
-        '<div style="font-size:12px;color:#806c5a;text-align:left;">いちばん上の「生徒の なまえ」の 子に おくります。おなじ コードは 1かいしか つかえません。</div>' +
+        '<details id="fuGiftBox" style="margin-top:10px;border-top:2px solid #c8e6c9;"><summary style="font-size:14px;font-weight:900;color:#5b4636;padding:10px 0;">⑤ 🍬 まいにちポイントを プレゼント</summary>' +
+        '<div style="font-size:12px;color:#806c5a;text-align:left;">いちばん上の「生徒の なまえ」の 子に おくります。おなじ コードは 1かいしか つかえません。🍬 まいにちポイントに 入ります。</div>' +
         '<div id="fuGiftPick" style="margin:6px 0;"></div>' +
-        '<input id="fuGiftN" class="modal-input" type="number" min="1" max="999" placeholder="ポイント（すうじ）" style="font-size:16px;">' +
+        '<input id="fuGiftN" class="modal-input" type="number" min="1" max="999" placeholder="🍬 まいにちポイント（すうじ）" style="font-size:16px;">' +
         '<input id="fuGiftWhy" class="modal-input" type="text" placeholder="りゆう（例：レベルアップ賞）※なくても OK" style="font-size:14px;">' +
         '<button class="modal-btn" style="background:#ec407a;font-size:14px;padding:10px;" id="fuGiftBtn">プレゼントの コードを つくる</button>' +
         '<div id="fuGiftOut"></div></details>' +
@@ -4235,7 +4235,7 @@ window.fyRestoreText = function (text, code) { return text + "\n\n▼ ここを 
         if (n > 20 && !confirm(name + " さんに " + n + " ポイントを あげます。よいですか？")) return;
         var code = FYAK.gift(name, n, FYAK.day(0));
         try { var ik = "fy_issued_" + name, io = JSON.parse(localStorage.getItem(ik) || "{}") || {}; io.gift = io.gift || []; io.gift.push({ n: n, why: why, d: window.fyLocalDateStr(new Date()) }); localStorage.setItem(ik, JSON.stringify(io)); } catch (e) {}
-        var text = "【ふよみ】" + name + " さんへ　🎁 " + n + "ポイント プレゼント！" + (why ? "（" + why + "）" : "") + "\n📩 あいことば：" + code + "\nアプリの『📩 あいことば』に いれてね（" + FYAK.until() + " まで）";
+        var text = "【ふよみ】" + name + " さんへ　🍬 まいにちポイント " + n + " プレゼント！" + (why ? "（" + why + "）" : "") + "\n📩 あいことば：" + code + "\nアプリの『📩 あいことば』に いれてね（" + FYAK.until() + " まで）";
         out.innerHTML = '<div style="background:#fff;border-radius:10px;padding:8px;font-size:13px;white-space:pre-wrap;text-align:left;margin:6px 0;">' + esc(text) + '</div>' + window.fyLineBtn(text, "📨 LINEで おくる", "#06c755");
       });
       /* ⑥ 台帳：なまえ／ふよみテスト／えんそう／あげたポイント（タブくぎり → スプレッドシートに そのまま 貼れる） */
@@ -4294,7 +4294,7 @@ window.fyRestoreText = function (text, code) { return text + "\n\n▼ ここを 
     try {
       if (m[1] === "gift") {
         var g = window.fyGiftApply(val);
-        show(g.ok ? "🎁 ポイント プレゼント！" : "うけとれませんでした", esc(g.msg), g.ok);
+        show(g.ok ? "🍬 まいにちポイント プレゼント！" : "うけとれませんでした", esc(g.msg), g.ok);
         try { if (g.ok && typeof initProfiles === "function") initProfiles(); } catch (e4) {}
       } else if (m[1] === "restore") {
         var r = window.fyLinkRestore(val);
@@ -4358,9 +4358,9 @@ window.FYAK = FYAK;
         if (off > FYAK.DAYS) return { ok: false, msg: "きげんが きれたよ。\nせんせいに もういちど おねがいしてね。" };
         if (FYAK.used(idx, code, d)) return { ok: false, msg: "この あいことばは、もう つかったよ。" };
         FYAK.use(idx, code, d); FYAK.good(idx);
-        Storage.set("fy_tp_" + idx, Storage.getNumber("fy_tp_" + idx, 0) + p);
-        if (window.fyTpEarnLog) window.fyTpEarnLog(idx, p, "📩 せんせいからの あいことば");
-        return { ok: true, msg: "🎁 " + name + " さんに\n+" + p + " ポイント！\n\nいまの ポイント：" + Storage.getNumber("fy_tp_" + idx, 0) + " p" };
+        Storage.set("fy_tpd_" + idx, Storage.getNumber("fy_tpd_" + idx, 0) + p);
+        if (window.fyTpEarnLog) window.fyTpEarnLog(idx, p, "📩 せんせいからの あいことば", "daily");
+        return { ok: true, msg: "🍬 " + name + " さんに\nまいにちポイント +" + p + "！\n\nいまの まいにちポイント：" + Storage.getNumber("fy_tpd_" + idx, 0) + " p" };
       }
     }
     return null;
@@ -4379,9 +4379,9 @@ window.FYAK = FYAK;
     var used = Storage.get("fy_gift_used_" + idx, []) || [];
     if (used.indexOf(m[2]) !== -1) return { ok: false, msg: "この プレゼントは、もう うけとったよ。" };
     used.push(m[2]); Storage.set("fy_gift_used_" + idx, used);
-    Storage.set("fy_tp_" + idx, Storage.getNumber("fy_tp_" + idx, 0) + pts);
-    if (window.fyTpEarnLog) window.fyTpEarnLog(idx, pts, "🎁 せんせいからの プレゼントコード");
-    return { ok: true, msg: profiles[idx] + " さんに\n+" + pts + " ポイント！\n\nいまの ポイント：" + Storage.getNumber("fy_tp_" + idx, 0) + " p" };
+    Storage.set("fy_tpd_" + idx, Storage.getNumber("fy_tpd_" + idx, 0) + pts);
+    if (window.fyTpEarnLog) window.fyTpEarnLog(idx, pts, "🎁 せんせいからの プレゼントコード", "daily");
+    return { ok: true, msg: profiles[idx] + " さんに\n🍬 まいにちポイント +" + pts + "！\n\nいまの まいにちポイント：" + Storage.getNumber("fy_tpd_" + idx, 0) + " p" };
   };
 })();
 
@@ -4399,10 +4399,10 @@ window.FYAK = FYAK;
 
   var css = document.createElement("style");
   css.textContent =
-    "#selectScreen.fyNL{padding:0 !important;background:#eaf6ff;background-image:radial-gradient(#cfe8fb 2.2px,transparent 2.6px);background-size:26px 26px;border-radius:0;min-height:100vh;min-height:100dvh;position:relative;overflow:hidden}" +
+    "#selectScreen.fyNL{padding:0 !important;background:var(--fyBgBase,#eaf6ff);background-image:radial-gradient(var(--fyBgDot,#cfe8fb) 2.2px,transparent 2.6px);background-size:26px 26px;border-radius:0;min-height:100vh;min-height:100dvh;position:relative;overflow:hidden}" +
     "#selectScreen.fyNL > *:not(#fyTop):not(#fyVerBar){display:none !important}" +
     "#fyTop{display:flex;flex-direction:column;min-height:100vh;min-height:100dvh;color:#5a4636;position:relative}" +
-    "#fyTop .sky{flex:none;height:140px;background:linear-gradient(180deg,#bfe9ff,#e4f6ff);position:relative;border-radius:0 0 50% 50%/0 0 26px 26px;overflow:hidden}" +
+    "#fyTop .sky{flex:none;height:140px;background:linear-gradient(180deg,var(--fySky1,#bfe9ff),var(--fySky2,#e4f6ff));position:relative;border-radius:0 0 50% 50%/0 0 26px 26px;overflow:hidden}" +
     "#fyTop .appTitle{position:absolute;left:8px;top:5px;z-index:2;font-size:11px;font-weight:900;color:#3a7a9a;background:rgba(255,255,255,.8);border-radius:10px;padding:2px 8px;font-family:inherit;}" +
     "#fyTop .cl{position:absolute;background:#fff;border-radius:40px;height:22px}#fyTop .cl::before{content:'';position:absolute;background:#fff;border-radius:50%;width:26px;height:26px;left:12px;top:-13px}" +
     "#fyTop .pal{position:absolute;left:18px;top:42px;width:58px;height:58px;border-radius:50%;background:#ffd45c;box-shadow:inset -5px -6px 0 #ffc02e,0 4px 0 rgba(0,0,0,.08)}" +
@@ -4410,14 +4410,14 @@ window.FYAK = FYAK;
     "#fyTop .pal::after{content:'';position:absolute;right:-15px;top:-24px;width:24px;height:16px;background:#ffc02e;border-radius:4px 14px 14px 14px;transform:rotate(18deg)}" +
     "#fyTop .pal i{position:absolute;top:21px;width:7px;height:10px;background:#5a4636;border-radius:50%}#fyTop .pal i.a{left:15px}#fyTop .pal i.b{left:33px}" +
     "#fyTop .pal u{position:absolute;left:21px;top:34px;width:15px;height:8px;border:3px solid #5a4636;border-top:none;border-radius:0 0 12px 12px}" +
-    "#fyTop .hello{position:absolute;left:92px;top:44px;max-width:190px;background:#fff;border:none;border-radius:20px;padding:7px 14px 8px;font-weight:900;font-size:20px;color:#5a4636;box-shadow:0 4px 0 rgba(90,70,54,.10);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:inherit}" +
+    "#fyTop .hello{position:absolute;left:92px;top:44px;max-width:calc(100% - 110px);background:#fff;border:none;border-radius:20px;padding:7px 14px 8px;font-weight:900;font-size:20px;color:#5a4636;box-shadow:0 4px 0 rgba(90,70,54,.10);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:inherit}" +
     "#fyTop .hello small{font-size:12px}" +
     "#fyTop .wk{position:absolute;left:94px;top:92px;font-size:12px;font-weight:800;background:#e3f3dc;border:2px solid #86c57f;border-radius:14px;padding:3px 10px;color:#2e7d32;font-family:inherit;touch-action:manipulation}" +
-    "#fyTop .pt{position:absolute;right:14px;top:60px;z-index:3;display:flex;align-items:stretch;background:#ff8fab;border-radius:26px;border:4px solid #fff;box-shadow:0 5px 0 rgba(160,60,90,.35);font-family:inherit;padding:0;touch-action:manipulation}" +
+    "#fyTop .pt{position:absolute;right:14px;top:92px;z-index:3;display:flex;align-items:stretch;background:#ff8fab;border-radius:22px;border:3px solid #fff;box-shadow:0 4px 0 rgba(160,60,90,.35);font-family:inherit;padding:0;touch-action:manipulation}" +
     "@keyframes fyNLp{0%{box-shadow:0 5px 0 rgba(160,60,90,.35),0 0 0 0 rgba(255,143,171,.9)}100%{box-shadow:0 5px 0 rgba(160,60,90,.35),0 0 0 14px rgba(255,143,171,0)}}#fyTop .pt.can{animation:none}" +
-    "#fyTop .pt .ptHalf{background:none;border:none;color:#fff;font-weight:900;font-size:16px;padding:9px 13px;font-family:inherit;touch-action:manipulation;white-space:nowrap}" +
-    "#fyTop .pt .ptHalf:first-child{border-radius:22px 0 0 22px}#fyTop .pt .ptHalf:last-child{border-radius:0 22px 22px 0}" +
-    "#fyTop .pt .ptDiv{width:2px;flex:none;background:rgba(255,255,255,.55);margin:9px 0}" +
+    "#fyTop .pt .ptHalf{background:none;border:none;color:#fff;font-weight:900;font-size:15px;padding:8px 10px;font-family:inherit;touch-action:manipulation;white-space:nowrap}" +
+    "#fyTop .pt .ptHalf:first-child{border-radius:19px 0 0 19px}#fyTop .pt .ptHalf:last-child{border-radius:0 19px 19px 0}" +
+    "#fyTop .pt .ptDiv{width:2px;flex:none;background:rgba(255,255,255,.55);margin:8px 0}" +
     "#fyTop .hk{flex:none;margin:6px 14px 0;background:#fff;border-radius:22px;padding:6px 12px 7px;border:3px dashed #a9d8f5;display:flex;justify-content:space-between;cursor:pointer}" +
     "#fyTop .hk div{width:38px;text-align:center;font-size:11px;font-weight:900;color:#9bb4c7}" +
     "#fyTop .hk i{display:block;width:38px;height:38px;border-radius:50%;background:#eef6fc;margin-top:2px;font-style:normal;font-size:24px;line-height:38px}" +
@@ -4743,6 +4743,33 @@ window.FYAK = FYAK;
           });
           /* 2026-11-21：ここに あった「合言葉を いれて プレイヤーを ふやす」ボタンは けした。
              合言葉を いれる ばしょは、トップ画面の「📩あいことば」ボタン 1つだけに する ため。 */
+          /* 2026-11-29：🎨 がめんの いろ（いまの プレイヤーの 色。きょうだいと おなじ色は えらべない） */
+          var colTitle = document.createElement("div");
+          colTitle.style.cssText = "font-size:13px;font-weight:900;color:#806c5a;margin:14px 0 6px;";
+          colTitle.textContent = "🎨 がめんの いろ";
+          inn.appendChild(colTitle);
+          var colRow = document.createElement("div");
+          colRow.style.cssText = "display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-bottom:6px;";
+          inn.appendChild(colRow);
+          function drawColRow() {
+            colRow.innerHTML = "";
+            var used = fyBgUsedElsewhere(idx), cur = fyBgGet(idx);
+            FY_BG_COLORS.forEach(function (c) {
+              var taken = used[c.key] && c.key !== cur, sel = (c.key === cur);
+              var cb = document.createElement("button");
+              cb.textContent = c.emoji;
+              cb.disabled = !!taken;
+              cb.style.cssText = "width:40px;height:40px;border-radius:50%;border:" + (sel ? "3px solid #ff7043" : "2px solid #e0d0ba") + ";background:" + c.bg + ";font-size:17px;line-height:36px;" + (taken ? "opacity:.35;" : "cursor:pointer;");
+              cb.addEventListener("click", function () {
+                fyBgPick(idx, c.key);
+                try { fyBgApplyNL(idx); } catch (e2) {}
+                drawColRow();
+                schedule();
+              });
+              colRow.appendChild(cb);
+            });
+          }
+          drawColRow();
         });
       });
       $("fyNLHk").addEventListener("click", function () {
