@@ -32,6 +32,8 @@ body { display: flex; justify-content: center; align-items: center; }
 
 .screen { width: 100%; height: 100%; padding: 16px; overflow-y: auto; }
 .hidden { display: none !important; }
+/* 2026-11-29：結果画面は、プレイヤーの 色が ついていても 見た目を かえない */
+#resultScreen { background: #fdf8ed; }
 
 /* ヘッダー */
 .header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
@@ -1135,6 +1137,7 @@ function updateLockVisuals() {
 function initProfiles() {
   checkAutoGradePromotion();
   profiles = Storage.get("onpu_profiles", DEFAULT_PROFILES.slice());
+  try { fyBgAutoAssignAll(); } catch (e0) {}
 
   /* 今のプレイヤーが未登録なら、登録済みの最初の枠に切り替える */
   if (!isRegistered(activeProfileIndex)) {
@@ -1178,6 +1181,7 @@ function initProfiles() {
   updateLockVisuals();
   fyBgApply(activeProfileIndex);
   fyBgRenderPicker(activeProfileIndex);
+  try { fyBgApplyNL(activeProfileIndex); } catch (e1) {}
 }
 
 /* ===== 🎨 がめんの いろ（6色。背景色だけ。きょうだいは おなじ色を えらべない） ===== */
@@ -1224,6 +1228,67 @@ function fyBgRenderPicker(idx) {
   html += '</div>';
   box.innerHTML = html;
 }
+
+/* 2026-11-29：新しい見た目(フタNL)の トップ・トレーニング画面・おんぷカード画面にも、きょうだいの いろを うすく 出す。
+   結果画面・おいわい画面は 見た目を かえない（別の しくみで もともと 影響なし／結果画面だけ 色を 固定する） */
+const FY_BG_NL_THEME = {
+  pink:   { base: "#fff0f6", dot: "#ffd1e3", sky1: "#ffd6e7", sky2: "#fff0f6" },
+  orange: { base: "#fff4ea", dot: "#ffd7ab", sky1: "#ffd9ad", sky2: "#fff4ea" },
+  yellow: { base: "#fffbe9", dot: "#ffe79c", sky1: "#ffe79c", sky2: "#fffbe9" },
+  green:  { base: "#eef8ec", dot: "#c7ecbe", sky1: "#c7ecbe", sky2: "#eef8ec" },
+  blue:   { base: "#eaf6ff", dot: "#cfe8fb", sky1: "#bfe9ff", sky2: "#e4f6ff" },
+  navy:   { base: "#eef0f3", dot: "#d5d9e0", sky1: "#d0d5dd", sky2: "#eef0f3" }
+};
+function fyBgApplyNL(idx) {
+  var k = fyBgGet(idx), t = k && FY_BG_NL_THEME[k], c = k && fyBgColorOf(k);
+  var root = document.getElementById("selectScreen");
+  if (root) {
+    if (t) {
+      root.style.setProperty("--fyBgBase", t.base);
+      root.style.setProperty("--fyBgDot", t.dot);
+      root.style.setProperty("--fySky1", t.sky1);
+      root.style.setProperty("--fySky2", t.sky2);
+    } else {
+      root.style.removeProperty("--fyBgBase");
+      root.style.removeProperty("--fyBgDot");
+      root.style.removeProperty("--fySky1");
+      root.style.removeProperty("--fySky2");
+    }
+  }
+  /* トレーニング画面・おんぷカード画面（同じ #cardScreen）は、うすく（もとの 6色の 地の色） */
+  var cs = document.getElementById("cardScreen");
+  if (cs) cs.style.background = c ? c.bg : "";
+}
+window.fyBgApplyNL = fyBgApplyNL;
+/* 色が まだ ついていない 登録ずみプレイヤーに、きょうだいと 重ならない 色を じゅんばんに 自動で つける */
+function fyBgAutoAssignAll() {
+  var order = ["pink", "blue", "green", "orange", "yellow", "navy"];
+  var used = {};
+  for (var i = 0; i < 3; i++) { if (isRegistered(i)) { var k0 = fyBgGet(i); if (k0) used[k0] = true; } }
+  for (var i2 = 0; i2 < 3; i2++) {
+    if (!isRegistered(i2) || fyBgGet(i2)) continue;
+    var pick = null;
+    for (var j = 0; j < order.length; j++) { if (!used[order[j]]) { pick = order[j]; break; } }
+    if (!pick) pick = order[i2 % order.length];
+    try { localStorage.setItem(fyBgKey(i2), pick); } catch (e) {}
+    used[pick] = true;
+  }
+}
+window.fyBgAutoAssignAll = fyBgAutoAssignAll;
+/* テストやくの ボタンから：いまの プレイヤーの 色を、つぎの色に かえる（きょうだいと 重ならない 色を さがす） */
+window.fyBgNextColor = function (idx) {
+  var order = ["pink", "orange", "yellow", "green", "blue", "navy"];
+  var cur = fyBgGet(idx), pos = order.indexOf(cur), used = fyBgUsedElsewhere(idx);
+  for (var step = 1; step <= order.length; step++) {
+    var cand = order[(pos + step + order.length) % order.length];
+    if (!used[cand]) {
+      try { localStorage.setItem(fyBgKey(idx), cand); } catch (e) {}
+      fyBgApply(idx); fyBgApplyNL(idx); fyBgRenderPicker(idx);
+      return cand;
+    }
+  }
+  return cur;
+};
 
 /* ✏️ 名前の登録（初回・追加・変更。PINなし） */
 let registerFirstTime = false;
@@ -1395,7 +1460,7 @@ function fyToggleGlow(kind) {
 })();
 /* 🔢 版の ばんごう（テスト中だけ トップ画面の いちばん上に 出す。公開の まえに SHOW_VERSION を false に する） */
 var SHOW_VERSION = true;
-var FY_INDEX_VER = "1124r";
+var FY_INDEX_VER = "1124s";
 function fyShowVersion() {
   try {
     var el = document.getElementById("fyVerBar"); if (!el || !SHOW_VERSION) return;
@@ -2620,6 +2685,6 @@ showSelectScreen();
    あいことば がめんが きめる（2026-11-17 から：とうろくには あいことばが 必要な ため、
    ここでは なまえの とうろく がめんを 出さない）。 */
 </script>
-<script src="app-extras.js?v=20261124r"></script>
+<script src="app-extras.js?v=20261124s"></script>
 </body>
 </html>
