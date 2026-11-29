@@ -2,7 +2,7 @@
 (function () { try { var st = document.createElement("style"); st.textContent = "@keyframes fyLB{0%{box-shadow:0 0 0 0 rgba(6,199,85,.85)}100%{box-shadow:0 0 0 16px rgba(6,199,85,0)}}.fyLineBlink{animation:fyLB 1.1s ease-out infinite;outline:3px solid #b9f6ca}"; document.head.appendChild(st); } catch (e) {} })();
 /* ★ 公式LINEの ID（せいとから せんせいへ おくる ボタンは、このトークを ちょくせつ ひらく） */
 window.FY_OA = "@892rfjzh";
-window.FY_EXTRAS_VER = "1124o";
+window.FY_EXTRAS_VER = "1124q";
 /* 2026-11-22：以前の テストで「あと1もんへ（テスト）」が ONの ままに なっていた 端末が あったので、1回だけ 強制的に けす */
 (function () { try { if (!localStorage.getItem("fy_cleared_test_skip_1124b")) { localStorage.removeItem("fy_test_skip"); localStorage.setItem("fy_cleared_test_skip_1124b", "1"); } } catch (e) {} })();
 /* 公式LINEを ちょくせつ ひらく（iPadでは うごいた。iPhoneでは 一覧が出る＝まちがいは おきない）。つかわない ときは false */
@@ -399,8 +399,11 @@ window.fyRestoreText = function (text, code) { return text + "\n\n▼ ここを 
   }
 
   /* ポイントこうかんの コード（生徒の画面と、先生の コードかくにん で、同じ 計算を つかう） */
-  window.fyExchangeCode = function (name, amt, rest, dateStr, seq) {
-    return codeFor(name, "exchange", (amt | 0) + "-" + (rest | 0) + (seq ? "-" + (seq | 0) : ""), dateStr);
+  window.fyExchangeCode = function (name, amt, rest, dateStr, seq, pool) {
+    /* 2026-11-29：まいにちポイントの こうかんは ちがう しゅるい（exchangeD）で コードを 作る（先生の指示）。
+       今までどおりの コード（しゅるい exchange）は、マスターポイントとして そのまま 読める。 */
+    var ty = (pool === "daily") ? "exchangeD" : "exchange";
+    return codeFor(name, ty, (amt | 0) + "-" + (rest | 0) + (seq ? "-" + (seq | 0) : ""), dateStr);
   };
 
   var INFO = {
@@ -894,36 +897,39 @@ window.fyRestoreText = function (text, code) { return text + "\n\n▼ ここを 
     return m ? m[1] + m[2] + m[3] : "0";
   }
   function makeRestoreCode(o) {
-    /* FY2：FY1 の おわりに、トレーニングポイントを 足した形（FY1 の古いコードも、そのまま読める） */
-    var payload = ["FY2", o.name,
+    /* FY3：FY2 の おわりに、まいにちポイントを 足した形（FY1・FY2 の 古いコードも、そのまま読める）
+       2026-11-29：ポイントを2本立てにしたので、マスターポイント(tp)に 加えて まいにちポイント(tpd)も 入れる（先生の指示） */
+    var payload = ["FY3", o.name,
       [ymd(o.dt), ymd(o.db), ymd(o.dm)].join(","),
       [o.tot | 0, o.rb | 0, o.rn | 0].join(","),
       [o.lt | 0, o.lb | 0, o.la | 0].join(","),
-      String(o.tp | 0)].join("|");
-    return "FY2." + b64enc(payload) + "." + signOf(payload);
+      String(o.tp | 0),
+      String(o.tpd | 0)].join("|");
+    return "FY3." + b64enc(payload) + "." + signOf(payload);
   }
   /* LINEの メッセージを ぜんぶ 貼っても、コードの ところだけ ひろう（前後の 文字や 改行は むし） */
   function pickCode(raw) {
-    var t = String(raw || "").normalize("NFKC"), i = t.search(/FY(?:C1|1|2)\./);
+    var t = String(raw || "").normalize("NFKC"), i = t.search(/FY(?:C1|1|2|3)\./);
     if (i < 0) return t.replace(/\s+/g, "");
-    var u = t.slice(i).replace(/\s+/g, ""), m = u.match(/^FY(?:C1|1|2)\.[A-Za-z0-9_\-]+\.[A-Z0-9]{6}/);
+    var u = t.slice(i).replace(/\s+/g, ""), m = u.match(/^FY(?:C1|1|2|3)\.[A-Za-z0-9_\-]+\.[A-Z0-9]{6}/);
     return m ? m[0] : u;
   }
   function parseRestoreCode(raw) {
     var code = pickCode(raw);
     var parts = code.split(".");
-    if (parts.length !== 3 || (parts[0] !== "FY1" && parts[0] !== "FY2")) return { err: "コードの形が正しくありません。先生から届いたコードを、そのまま貼ってください。" };
+    if (parts.length !== 3 || (parts[0] !== "FY1" && parts[0] !== "FY2" && parts[0] !== "FY3")) return { err: "コードの形が正しくありません。先生から届いたコードを、そのまま貼ってください。" };
     var payload;
     try { payload = b64dec(parts[1]); } catch (e) { return { err: "コードを読めませんでした。最後まで、全部コピーしましたか？" }; }
     if (signOf(payload) !== parts[2]) return { err: "コードが正しくありません。途中で切れていないか、確かめてください。" };
     var f = payload.split("|");
-    var isV2 = (f[0] === "FY2");
-    if (f[0] !== parts[0] || f.length !== (isV2 ? 6 : 5)) return { err: "コードの形が正しくありません。" };
+    var isV2 = (f[0] === "FY2"), isV3 = (f[0] === "FY3");
+    if (f[0] !== parts[0] || f.length !== (isV3 ? 7 : (isV2 ? 6 : 5))) return { err: "コードの形が正しくありません。" };
     var d = f[2].split(","), n = f[3].split(","), l = f[4].split(",");
     return { name: f[1], dt: d[0], db: d[1], dm: d[2],
              tot: parseInt(n[0], 10) || 0, rb: parseInt(n[1], 10) || 0, rn: parseInt(n[2], 10) || 0,
              lt: parseInt(l[0], 10) || 0, lb: parseInt(l[1], 10) || 0, la: parseInt(l[2], 10) || 0,
-             tp: isV2 ? (parseInt(f[5], 10) || 0) : 0, v: isV2 ? 2 : 1 };
+             tpd: isV3 ? (parseInt(f[6], 10) || 0) : 0,
+             tp: (isV2 || isV3) ? (parseInt(f[5], 10) || 0) : 0, v: isV3 ? 3 : (isV2 ? 2 : 1) };
   }
   function ensureLevels(idx, clef, upTo) {
     var changed = false;
@@ -1206,7 +1212,9 @@ window.fyRestoreText = function (text, code) { return text + "\n\n▼ ここを 
     if (p.tot > perfTotal(idx)) { Storage.set("fy_perfect_total_" + idx, p.tot); done.push("20問 全部一発正解 " + p.tot + "回"); }
     if (p.rb > runBest(idx)) { Storage.set("fy_run_best_" + idx, p.rb); done.push("連続の最高 " + p.rb + "回"); }
     if (p.rn > runNow(idx)) { Storage.set("fy_run_now_" + idx, p.rn); done.push("連続 現在 " + p.rn + "回"); }
-    if (p.tp > Storage.getNumber("fy_tp_" + idx, 0)) { Storage.set("fy_tp_" + idx, p.tp); done.push("トレーニングポイント " + p.tp + " p"); }
+    if (typeof window.fyEnsureSplit === "function") window.fyEnsureSplit(idx);
+    if (p.tp > Storage.getNumber("fy_tp_" + idx, 0)) { Storage.set("fy_tp_" + idx, p.tp); done.push("マスターポイント " + p.tp + " p"); }
+    if (p.tpd > Storage.getNumber("fy_tpd_" + idx, 0)) { Storage.set("fy_tpd_" + idx, p.tpd); done.push("まいにちポイント " + p.tpd + " p"); }
     if (p.lt > 0 && ensureLevels(idx, "treble", p.lt)) done.push("ト音記号 レベル" + p.lt + "まで合格");
     if (p.lb > 0 && ensureLevels(idx, "bass", p.lb)) done.push("ヘ音記号 レベル" + p.lb + "まで合格");
     if (p.la > 0 && ensureLevels(idx, "all", p.la)) done.push("全カード レベル" + p.la + "まで合格");
@@ -2167,7 +2175,7 @@ window.fyRestoreText = function (text, code) { return text + "\n\n▼ ここを 
         GR + '<b>📈 最近の一発正解率</b><br>' + esc(lastText) + '</div>' +
         GR + '<b>🗓 今週の頑張り（月〜日）</b><br>' + twText + '</div>' +
         BL + '<b>💯 20問 全部一発正解</b> ' + perfTotal(idx) + '回（連続 現在' + runNow(idx) + '回／最高' + runBest(idx) + '回）</div>' +
-        BL + '<b>🏅 トレーニングポイント</b> ' + ((typeof window.fyParentTP === "function") ? window.fyParentTP(idx) : "") + '</div>' +
+        BL + '<b>🏅 ポイント</b> ' + ((typeof window.fyParentTP === "function") ? window.fyParentTP(idx) : "") + '</div>' +
         BL + '<b>🎖 マスター</b>：' + (achs || 'まだありません') + '</div>' +
         ((typeof window.fyParentChunk === "function") ? window.fyParentChunk(idx) : '') +
         GR + '<b>⭐ 今週のハンコ</b> ' + ((typeof window.fyParentStamps === "function") ? window.fyParentStamps(idx) : "") + '</div>' +
@@ -2292,7 +2300,8 @@ window.fyRestoreText = function (text, code) { return text + "\n\n▼ ここを 
             '<option value="master">ふよみマスター</option>' +
             '<option value="legend5">ふよみレジェンド（ふよみごうかく ぜんぶ）</option>' +
             '<option value="maestro">ふよみマエストロ（せんせいの ごうかく ぜんぶ）</option>' +
-            '<option value="exchange">ポイント こうかん</option>' +
+            '<option value="exchange">🎁 マスターポイント こうかん</option>' +
+            '<option value="exchangeD">🍬 まいにちポイント こうかん</option>' +
           '</select>' +
           '<input id="fcDate" class="modal-input" type="date">' +
           '<div style="text-align:left;font-size:11px;color:#806c5a;">「ポイント こうかん」のときだけ、スクショの 数字を 入れてね</div>' +
@@ -2309,7 +2318,8 @@ window.fyRestoreText = function (text, code) { return text + "\n\n▼ ここを 
           '<input id="frTot" class="modal-input" type="number" min="0" placeholder="20問 全部一発正解の 回数">' +
           '<input id="frRb" class="modal-input" type="number" min="0" placeholder="連続の 最高（回）">' +
           '<input id="frRn" class="modal-input" type="number" min="0" placeholder="連続の いま（回）">' +
-          '<input id="frTp" class="modal-input" type="number" min="0" placeholder="トレーニングポイント（いま 何p）">' +
+          '<input id="frTp" class="modal-input" type="number" min="0" placeholder="マスターポイント（いま 何p）">' +
+          '<input id="frTpd" class="modal-input" type="number" min="0" placeholder="まいにちポイント（いま 何p）">' +
           '<div style="text-align:left;font-size:11px;color:#806c5a;">合格した レベル（0〜5）</div>' +
           '<div style="display:flex;gap:4px;margin-bottom:6px;">' +
             '<select id="frLt" class="modal-input" style="margin:0;"><option value="0">ト音 0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>' +
@@ -2350,7 +2360,7 @@ window.fyRestoreText = function (text, code) { return text + "\n\n▼ ここを 
       return { kind: "text", html: '<div style="color:#2e7d32;font-weight:800;font-size:14px;">✅ 本物の「うつしコード」です（生徒が 機種変更で つかうコード）</div>' +
         '<div style="font-size:13px;line-height:1.7;text-align:left;">なまえ：<b>' + esc3(o.n) + '</b>' + madeAt + '<br>ひらいている レベル：' + (o.m | 0) + '<br>レベルの きろく：' + recs + ' こ　／　ふよみテスト ごうかく：' + pc + ' 曲　／　えんそう ごうかく：' + qc + ' 曲　／　ハンコ：' + ((o.h || []).length) + ' 日<br><span style="color:#806c5a;">先生が することは ありません。生徒が あたらしい 端末で「きろくの 復元」に はります。</span></div>' };
     }
-    if (/FY[12]\.[A-Za-z0-9_\-]+\.[A-Z0-9]{6}/.test(t)) return { kind: "text", html: '<div style="font-size:14px;font-weight:800;">これは 先生が つくった「復元コード」です。（保護者に おくる もの）</div>' };
+    if (/FY[123]\.[A-Za-z0-9_\-]+\.[A-Z0-9]{6}/.test(t)) return { kind: "text", html: '<div style="font-size:14px;font-weight:800;">これは 先生が つくった「復元コード」です。（保護者に おくる もの）</div>' };
     var nm = t.match(/【ふよみ】\s*([^\n]+?)\s*さん/), cd = t.match(/コード[：:]\s*([A-Z0-9]{4})/);
     var repM = t.match(/📋[^\n]*しゅうの きろく[：:]\s*([^\n]+)/);
     if (nm) { try { var sn = JSON.parse(localStorage.getItem("fy_seen") || "{}") || {}; sn[cleanName(nm[1])] = { d: localDateStr(new Date()), r: repM ? repM[1] : ((sn[cleanName(nm[1])] || {}).r || "") }; localStorage.setItem("fy_seen", JSON.stringify(sn)); } catch (eS) {} }
@@ -2431,7 +2441,11 @@ window.fyRestoreText = function (text, code) { return text + "\n\n▼ ここを 
             if (evT && codeFor(name, "event", evT, d) === code) found = { label: "🏆" + evT, d: d };
           } catch (eEv) {}
         }
-        if (!found && am && rm && window.fyExchangeCode(name, parseInt(am[1], 10), parseInt(rm[1], 10), d, sm ? parseInt(sm[1], 10) : 0) === code) found = { label: "ポイント こうかん " + am[1] + "p" + (sm ? "（" + sm[1] + "かいめ）" : "") + "（のこり " + rm[1] + "p）", d: d, ex: 1 };
+        if (!found && am && rm) {
+          var exAmt0 = parseInt(am[1], 10), exRest0 = parseInt(rm[1], 10), exSeq0 = sm ? parseInt(sm[1], 10) : 0;
+          if (window.fyExchangeCode(name, exAmt0, exRest0, d, exSeq0, "master") === code) found = { label: "🎁 マスターポイント こうかん " + exAmt0 + "p" + (sm ? "（" + exSeq0 + "かいめ）" : "") + "（のこり " + exRest0 + "p）", d: d, ex: 1 };
+          else if (window.fyExchangeCode(name, exAmt0, exRest0, d, exSeq0, "daily") === code) found = { label: "🍬 まいにちポイント こうかん " + exAmt0 + "p" + (sm ? "（" + exSeq0 + "かいめ）" : "") + "（のこり " + exRest0 + "p）", d: d, ex: 1 };
+        }
       });
       return found;
     }
@@ -2514,15 +2528,15 @@ window.fyRestoreText = function (text, code) { return text + "\n\n▼ ここを 
     var date = document.getElementById("fcDate").value;
     if (!name || !date) { document.getElementById("fcOut").textContent = "なまえと ひづけを いれてね"; return; }
     if (!type) {
-      /* しゅるいを えらび わすれたとき：ポイントの 数字が 入っていれば ポイントこうかん */
+      /* しゅるいを えらび わすれたとき：ポイントの 数字が 入っていれば マスターポイントこうかん（まいにちの ときは プルダウンで えらんでね） */
       var a0 = document.getElementById("fcAmt").value, r0 = document.getElementById("fcRest").value;
       if (a0 !== "" && r0 !== "") { type = "exchange"; document.getElementById("fcType").value = "exchange"; }
       else { document.getElementById("fcOut").textContent = "しゅるいを えらんでね"; return; }
     }
-    if (type === "exchange") {
+    if (type === "exchange" || type === "exchangeD") {
       var amt = document.getElementById("fcAmt").value, rest = document.getElementById("fcRest").value;
       if (amt === "" || rest === "") { document.getElementById("fcOut").textContent = "こうかんした p と のこり p を いれてね"; return; }
-      document.getElementById("fcOut").textContent = window.fyExchangeCode(name, parseInt(amt, 10) || 0, parseInt(rest, 10) || 0, date);
+      document.getElementById("fcOut").textContent = window.fyExchangeCode(name, parseInt(amt, 10) || 0, parseInt(rest, 10) || 0, date, 0, type === "exchangeD" ? "daily" : "master");
       return;
     }
     document.getElementById("fcOut").textContent = codeFor(name, type, 0, date);
@@ -2532,12 +2546,12 @@ window.fyRestoreText = function (text, code) { return text + "\n\n▼ ここを 
     var name = cleanName(document.getElementById("frName").value);
     var err = nameError(name);
     if (err) { document.getElementById("frOut").value = "教室ネームを 入れてください（" + err + "）"; return; }
-    var v = function (id) { return document.getElementById(id).value; };
+    var v = function (id) { var el = document.getElementById(id); return el ? el.value : ""; };
     var code = makeRestoreCode({
       name: name, dt: v("frDt"), db: v("frDb"), dm: v("frDm"),
       tot: parseInt(v("frTot"), 10) || 0, rb: parseInt(v("frRb"), 10) || 0, rn: parseInt(v("frRn"), 10) || 0,
       lt: parseInt(v("frLt"), 10) || 0, lb: parseInt(v("frLb"), 10) || 0, la: parseInt(v("frLa"), 10) || 0,
-      tp: parseInt(v("frTp"), 10) || 0
+      tp: parseInt(v("frTp"), 10) || 0, tpd: parseInt(v("frTpd"), 10) || 0
     });
     var out = document.getElementById("frOut");
     out.value = code;
@@ -2730,19 +2744,43 @@ window.fyRestoreText = function (text, code) { return text + "\n\n▼ ここを 
 
   var K = {
     stamps: function (i) { return "fy_hanko_" + i; },        /* ハンコの 日づけ（"2026-11-02" の 一覧） */
-    tp:     function (i) { return "fy_tp_" + i; },           /* トレーニングポイント */
+    tp:     function (i) { return "fy_tp_" + i; },           /* マスターポイント（たっせい・しょうじょうなど） */
+    tpd:    function (i) { return "fy_tpd_" + i; },          /* まいにちポイント（週のハンコだけ） */
     paid:   function (i) { return "fy_tp_paid_" + i; },      /* まだ ポイントに していない いちばん 古い 週の はじまり日 */
     notice: function (i) { return "fy_tp_notice_" + i; }     /* 「先週は…」の おしらせ（見せるまで のこる） */
   };
 
+  /* 2026-11-29：ポイントを2本立てに分ける（先生の指示）。
+     ・まいにちポイント＝週のハンコだけ（5ポイントごとに こうかん）
+     ・マスターポイント＝それ以外の たっせい（ト音・ヘ音・両方マスター、れんぞくごうかく、半期メダル、先生からの プレゼントコードなど）（10ポイントごとに こうかん、今まで通り）
+     すでに貯まっている分は、履歴のメモが「🔥」で始まるものだけ まいにちポイントへ、残りは マスターポイントへ、1回だけ 自動で 仕分ける。 */
+  function ensureSplit(idx) {
+    if (Storage.get("fy_pt_split_" + idx, false)) return;
+    try {
+      var earn = Storage.get("fy_tp_earn_" + idx, []); if (!Array.isArray(earn)) earn = [];
+      var daily = [], rest = [];
+      earn.forEach(function (e) { (e && typeof e.note === "string" && e.note.indexOf("🔥") === 0) ? daily.push(e) : rest.push(e); });
+      var dailySum = daily.reduce(function (s, e) { return s + (e.pts || 0); }, 0);
+      var curTotal = Storage.getNumber("fy_tp_" + idx, 0);
+      var moved = Math.min(dailySum, curTotal); /* マスター側が マイナスに ならないように */
+      Storage.set("fy_tpd_" + idx, Storage.getNumber("fy_tpd_" + idx, 0) + moved);
+      Storage.set("fy_tpd_earn_" + idx, daily);
+      Storage.set("fy_tp_" + idx, curTotal - moved);
+      Storage.set("fy_tp_earn_" + idx, rest);
+    } catch (e) {}
+    Storage.set("fy_pt_split_" + idx, true);
+  }
+  window.fyEnsureSplit = ensureSplit;
+
   /* 🎁 ポイントが 入った りゆうの きろく（さいしん 30件。ポイント交換ページの「履歴」で みられる） */
-  window.fyTpEarnLog = function (idx, pts, note) {
+  window.fyTpEarnLog = function (idx, pts, note, pool) {
     try {
       if (!pts) return;
-      var log = Storage.get("fy_tp_earn_" + idx, []); if (!Array.isArray(log)) log = [];
+      var key = (pool === "daily") ? ("fy_tpd_earn_" + idx) : ("fy_tp_earn_" + idx);
+      var log = Storage.get(key, []); if (!Array.isArray(log)) log = [];
       log.push({ t: Date.now(), pts: pts, note: note || "" });
       if (log.length > 30) log = log.slice(log.length - 30);
-      Storage.set("fy_tp_earn_" + idx, log);
+      Storage.set(key, log);
     } catch (e) {}
   };
   function pad(n) { return (n < 10 ? "0" : "") + n; }
@@ -2763,7 +2801,8 @@ window.fyRestoreText = function (text, code) { return text + "\n\n▼ ここを 
     return n;
   }
   function daysThisWeek(idx) { return daysIn(getStamps(idx), weekStartOf(new Date())); }
-  function getTP(idx) { return Storage.getNumber(K.tp(idx), 0); }
+  function getTP(idx) { ensureSplit(idx); return Storage.getNumber(K.tp(idx), 0); }
+  function getDailyTP(idx) { ensureSplit(idx); return Storage.getNumber(K.tpd(idx), 0); }
 
   /* ハンコを おす（その日 はじめてなら true） */
   var justStamped = {};   /* いま ハンコを おした プレイヤー（トップで 光らせる） */
@@ -2793,9 +2832,9 @@ window.fyRestoreText = function (text, code) { return text + "\n\n▼ ここを 
       total += pointsFor(lastDays);
       w = addDays(w, 7);
     }
-    Storage.set(K.tp(idx), getTP(idx) + total);
+    Storage.set(K.tpd(idx), getDailyTP(idx) + total);
     Storage.set(K.paid(idx), cur);
-    if (total > 0) window.fyTpEarnLog(idx, total, "🔥 れんしゅうの ハンコ（週 " + lastDays + "日）");
+    if (total > 0) window.fyTpEarnLog(idx, total, "🔥 れんしゅうの ハンコ（週 " + lastDays + "日）", "daily");
     if (total > 0 || lastDays > 0) {
       var old = Storage.get(K.notice(idx), null);
       Storage.set(K.notice(idx), { days: lastDays, pts: total + (old && old.pts ? old.pts : 0) });
@@ -2920,7 +2959,7 @@ window.fyRestoreText = function (text, code) { return text + "\n\n▼ ここを 
       '<div style="font-size:16px;font-weight:900;color:#5b4636;">今週の ハンコ（月〜日）</div>' +
       '<div style="display:flex;gap:2px;margin:8px 0;">' + row + '</div>' +
       '<div style="font-size:17px;font-weight:900;color:#5b4636;">' + hintText(d) + '</div>' +
-      '<div style="font-size:14px;color:#5b4636;margin-top:6px;">トレーニングポイント <span style="font-size:26px;font-weight:900;color:#e65100;">' + getTP(idx) + ' p</span></div>';
+      '<div style="font-size:14px;color:#5b4636;margin-top:6px;">まいにちポイント <span style="font-size:26px;font-weight:900;color:#e65100;">' + getDailyTP(idx) + ' p</span></div>';
 
     /* 2026-11-24：トップの「きょう」の 丸を タップしたときの 正解音は やめる（先生の 指示） */
   }
@@ -2954,8 +2993,8 @@ window.fyRestoreText = function (text, code) { return text + "\n\n▼ ここを 
       '<div style="background:#fff;border-radius:18px;padding:18px;width:100%;max-width:340px;text-align:center;color:#5b4636;box-shadow:0 4px 18px rgba(0,0,0,.2);">' +
       '<div style="font-size:36px;">🎉</div>' +
       '<div style="font-size:16px;font-weight:900;margin:4px 0 6px;">先週は ' + n.days + '日 がんばったよ！</div>' + msg +
-      '<div style="font-size:13px;margin:8px 0;">いま ぜんぶで <span style="font-size:20px;font-weight:900;color:#e65100;">' + getTP(idx) + ' p</span></div>' +
-      '<div style="word-break:keep-all;line-height:1.6;background:#fff3cd;border:2px solid #f5a300;border-radius:14px;padding:8px 10px;font-size:12px;font-weight:800;color:#8a5a00;margin:8px 0;">🔊「トレーニングポイントは<br>きょうしつで ごほうびと<br>こうかんできるよ！」</div>' +
+      '<div style="font-size:13px;margin:8px 0;">まいにちポイント いま ぜんぶで <span style="font-size:20px;font-weight:900;color:#e65100;">' + getDailyTP(idx) + ' p</span></div>' +
+      '<div style="word-break:keep-all;line-height:1.6;background:#fff3cd;border:2px solid #f5a300;border-radius:14px;padding:8px 10px;font-size:12px;font-weight:800;color:#8a5a00;margin:8px 0;">🔊「まいにちポイントは<br>きょうしつで ごほうびと<br>こうかんできるよ！」</div>' +
       '<button id="fyNoticeClose" style="width:100%;border:none;border-radius:12px;padding:11px;font-size:15px;font-weight:800;background:#ffb300;color:#5b4636;cursor:pointer;">とじる</button>' +
       '</div>';
     document.body.appendChild(ov);
@@ -3066,12 +3105,19 @@ window.fyRestoreText = function (text, code) { return text + "\n\n▼ ここを 
      ・「教室ネーム・日づけ・こうかんした p・のこり p」から コードを 計算して 画面に出す
      ・生徒は スクショを 先生に 送る → 先生は 先生ページの「コードかくにん」で たしかめる
      ===================================================================== */
-  var EX_UNIT = 10;
+  /* 2026-11-29：ポイントを2本立てに（先生の指示）。プール設定だけ ちがいを持ち、
+     こうかんの がめんの しくみ（exMain/exConfirm/exDo/exHistory など）は 共通にする。 */
+  var POOLS = {
+    master: { get: getTP,      tpKey: "fy_tp_",  earnKey: "fy_tp_earn_",  logKey: "fy_tp_log_",  seqKey: "fy_tp_seq_",  unit: 10, title: "🎁 マスターポイントを こうかん", emoji: "🎁", label: "マスター" },
+    daily:  { get: getDailyTP, tpKey: "fy_tpd_", earnKey: "fy_tpd_earn_", logKey: "fy_tpd_log_", seqKey: "fy_tpd_seq_", unit: 5,  title: "🍬 まいにちポイントを こうかん", emoji: "🍬", label: "まいにち" }
+  };
+  function poolOf(p) { return POOLS[p] || POOLS.master; }
+
   var EX_DAYS = 7;                         /* こうかんの きろくが 画面に のこる 日数 */
   var exOv = null;
   var exBusy = false;
 
-  function exLog(idx) { var a = Storage.get("fy_tp_log_" + idx, []); return Array.isArray(a) ? a : []; }
+  function exLog(pool, idx) { var a = Storage.get(poolOf(pool).logKey + idx, []); return Array.isArray(a) ? a : []; }
   function md(ds) { var p = String(ds).split("-"); return parseInt(p[1], 10) + "/" + parseInt(p[2], 10); }
   function exClose() { if (exOv) { try { exOv.remove(); } catch (e) {} exOv = null; } }
 
@@ -3087,25 +3133,36 @@ window.fyRestoreText = function (text, code) { return text + "\n\n▼ ここを 
 
   var BTN = "width:100%;border:none;border-radius:12px;padding:12px;font-size:16px;font-weight:800;cursor:pointer;margin-top:8px;";
 
-  function receiptHtml(e) {
+  function receiptHtml(pool, e) {
+    var pc = poolOf(pool);
     return '<div style="position:relative;border:3px double #ffb300;background:' + ((e.us && e.sentAt) ? '#eee' : '#fffdf0') + ';border-radius:14px;padding:10px;margin:8px 0;' + ((e.us && e.sentAt) ? 'color:#888;' : '') + '">' +
       (window.fyDemoBadgeHtml ? window.fyDemoBadgeHtml() : "") +
-      '<div style="font-size:28px;">🎁</div>' +
-      '<div style="font-weight:900;">ポイント こうかん　' + e.amt + 'p</div>' +
+      '<div style="font-size:28px;">' + pc.emoji + '</div>' +
+      '<div style="font-weight:900;">' + pc.emoji + ' ' + pc.label + 'ポイント こうかん　' + e.amt + 'p</div>' +
       '<div style="font-size:19px;font-weight:900;margin:4px 0;">' + esc2(e.name) + ' さん</div>' +
       '<div style="font-size:13px;">' + md(e.d) + '</div>' +
       '<div style="font-size:30px;font-weight:900;letter-spacing:6px;background:#fff;border-radius:10px;padding:6px 0;margin:4px 0;">' + ((window.fyDemoOn && window.fyDemoOn()) ? "みほん" : e.code) + '</div>' +
       '<div style="font-size:11px;color:#806c5a;line-height:1.6;">' + (window.fyNewLookOn && window.fyNewLookOn() ? '' : 'したの ボタンで せんせいに おくってね。<br>') + 'のこり <b>' + e.rest + ' p</b></div>' +
       ((e.us && e.sentAt) ? '<div style="font-size:13px;font-weight:900;color:#2e7d32;margin:2px 0;">✓ せんせいに おくったよ</div>' : '') +
-      '<div data-fyexsend="' + e.code + '"' + ((e.us && e.sentAt) ? ' style="opacity:.45;filter:grayscale(1);"' : '') + '>' + (function () { var h = window.fyLineCheck('【ふよみ】' + e.name + ' さん　ポイント こうかん ' + e.amt + 'p\nコード：' + e.code + '（のこり ' + e.rest + 'p）'); if (window.fyNewLookOn && window.fyNewLookOn()) return ""; return (e.us && !e.sentAt) ? h : h.replace(/fyLineBlink/g, ""); })() + '</div>' +
+      '<div data-fyexsend="' + e.code + '"' + ((e.us && e.sentAt) ? ' style="opacity:.45;filter:grayscale(1);"' : '') + '>' + (function () { var h = window.fyLineCheck('【ふよみ】' + e.name + ' さん　' + pc.emoji + pc.label + 'ポイント こうかん ' + e.amt + 'p\nコード：' + e.code + '（のこり ' + e.rest + 'p）'); if (window.fyNewLookOn && window.fyNewLookOn()) return ""; return (e.us && !e.sentAt) ? h : h.replace(/fyLineBlink/g, ""); })() + '</div>' +
       '</div>';
   }
-  /* まだ せんせいに おくっていない こうかんの かず */
-  window.fyExAllLines = function (idx) { try { return exLog(idx).filter(function (e) { return e && e.us; }).map(function (e) { return "🎁 ポイント こうかん " + e.amt + "p" + (e.seq ? "（" + e.seq + "かいめ）" : "") + "　コード：" + e.code + "（のこり " + e.rest + "p）"; }); } catch (e) { return []; } };
-  window.fyExUnsentLines = function (idx) { try { return exLog(idx).filter(function (e) { return e.us && !e.sentAt; }).map(function (e) { return "🎁 ポイント こうかん " + e.amt + "p" + (e.seq ? "（" + e.seq + "かいめ）" : "") + "　コード：" + e.code + "（のこり " + e.rest + "p）"; }); } catch (e) { return []; } };
-  window.fyMarkExSent = function (idx) { try { var log = exLog(idx), ch = false; log.forEach(function (e) { if (e.us && !e.sentAt) { e.sentAt = Date.now(); ch = true; } }); if (ch) Storage.set("fy_tp_log_" + idx, log); } catch (e) {} };
-  window.fyExUnsent = function (idx) { try { return exLog(idx).filter(function (e) { return e.us && !e.sentAt; }).length; } catch (e) { return 0; } };
-  window.fyExUnsentDates = function (idx) { try { return exLog(idx).filter(function (e) { return e.us && !e.sentAt; }).map(function (e) { return e.d; }); } catch (e) { return []; } };
+  /* まだ せんせいに おくっていない こうかんの かず（まいにち・マスター 両方ぶん） */
+  function exAllLines(idx) { try { return ["master", "daily"].reduce(function (acc, pool) { var pc = poolOf(pool); return acc.concat(exLog(pool, idx).filter(function (e) { return e && e.us; }).map(function (e) { return pc.emoji + " " + pc.label + "ポイント こうかん " + e.amt + "p" + (e.seq ? "（" + e.seq + "かいめ）" : "") + "　コード：" + e.code + "（のこり " + e.rest + "p）"; })); }, []); } catch (e) { return []; } }
+  function exUnsentLines(idx) { try { return ["master", "daily"].reduce(function (acc, pool) { var pc = poolOf(pool); return acc.concat(exLog(pool, idx).filter(function (e) { return e.us && !e.sentAt; }).map(function (e) { return pc.emoji + " " + pc.label + "ポイント こうかん " + e.amt + "p" + (e.seq ? "（" + e.seq + "かいめ）" : "") + "　コード：" + e.code + "（のこり " + e.rest + "p）"; })); }, []); } catch (e) { return []; } }
+  window.fyExAllLines = function (idx) { return exAllLines(idx); };
+  window.fyExUnsentLines = function (idx) { return exUnsentLines(idx); };
+  window.fyMarkExSent = function (idx) {
+    try {
+      ["master", "daily"].forEach(function (pool) {
+        var key = poolOf(pool).logKey + idx, log = exLog(pool, idx), ch = false;
+        log.forEach(function (e) { if (e.us && !e.sentAt) { e.sentAt = Date.now(); ch = true; } });
+        if (ch) Storage.set(key, log);
+      });
+    } catch (e) {}
+  };
+  window.fyExUnsent = function (idx) { try { return ["master", "daily"].reduce(function (n, pool) { return n + exLog(pool, idx).filter(function (e) { return e.us && !e.sentAt; }).length; }, 0); } catch (e) { return 0; } };
+  window.fyExUnsentDates = function (idx) { try { return ["master", "daily"].reduce(function (acc, pool) { return acc.concat(exLog(pool, idx).filter(function (e) { return e.us && !e.sentAt; }).map(function (e) { return e.d; })); }, []); } catch (e) { return []; } };
   /* おくっていない もの（カード・こうかん）の、のべ日数（おなじ日は 1日と かぞえる） */
   window.fyUnsentDays = function (idx) {
     try {
@@ -3117,23 +3174,27 @@ window.fyRestoreText = function (text, code) { return text + "\n\n▼ ここを 
   document.addEventListener("click", function (ev) {
     try {
       var w = ev.target.closest ? ev.target.closest("[data-fyexsend]") : null; if (!w || !ev.target.closest("a")) return;
-      var idx = activeProfileIndex, log = exLog(idx), code = w.getAttribute("data-fyexsend"), ch = false;
-      log.forEach(function (e) { if (e.code === code && !e.sentAt) { e.sentAt = Date.now(); ch = true; } });
-      if (ch) Storage.set("fy_tp_log_" + idx, log);
+      var idx = activeProfileIndex, code = w.getAttribute("data-fyexsend");
+      ["master", "daily"].forEach(function (pool) {
+        var key = poolOf(pool).logKey + idx, log = exLog(pool, idx), ch = false;
+        log.forEach(function (e) { if (e.code === code && !e.sentAt) { e.sentAt = Date.now(); ch = true; } });
+        if (ch) Storage.set(key, log);
+      });
     } catch (e2) {}
   }, true);
   function esc2(s) { return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
 
   /* 📜 ポイントの 履歴（入った ぶん＋つかった ぶんを、ひづけじゅんに ならべる） */
-  function exHistory() {
+  function exHistory(pool) {
+    var pc = poolOf(pool);
     var idx = activeProfileIndex;
-    var earn = Storage.get("fy_tp_earn_" + idx, []); if (!Array.isArray(earn)) earn = [];
-    var spend = exLog(idx);
+    var earn = Storage.get(pc.earnKey + idx, []); if (!Array.isArray(earn)) earn = [];
+    var spend = exLog(pool, idx);
     var items = [];
     earn.forEach(function (e) { items.push({ t: e.t, pts: e.pts, note: e.note, kind: "+" }); });
-    spend.forEach(function (e) { items.push({ t: e.sentAt || e.t, pts: e.amt, note: "🎁 ポイント こうかん" + (e.seq ? "（" + e.seq + "かいめ）" : ""), kind: "-" }); });
+    spend.forEach(function (e) { items.push({ t: e.sentAt || e.t, pts: e.amt, note: pc.emoji + " " + pc.label + "ポイント こうかん" + (e.seq ? "（" + e.seq + "かいめ）" : ""), kind: "-" }); });
     items.sort(function (a, b) { return b.t - a.t; });
-    var html = '<div style="font-size:18px;font-weight:900;">📜 ポイントの 履歴</div>';
+    var html = '<div style="font-size:18px;font-weight:900;">📜 ' + (pool === "daily" ? "まいにちポイント" : "マスターポイント") + 'の 履歴</div>';
     if (!items.length) {
       html += '<div style="font-size:13px;color:#806c5a;margin-top:10px;">まだ 履歴は ないよ。</div>';
     } else {
@@ -3148,72 +3209,74 @@ window.fyRestoreText = function (text, code) { return text + "\n\n▼ ここを 
     }
     html += '<button id="fyExHistBack" style="' + BTN + 'background:#ff9800;color:#fff;font-weight:900;margin-top:12px;">◀ もどる</button>';
     exShell(html);
-    document.getElementById("fyExHistBack").addEventListener("click", function () { exMain(); });
+    document.getElementById("fyExHistBack").addEventListener("click", function () { exMain(pool); });
   }
 
-  function exMain(amt) {
-    var idx = activeProfileIndex, tp = getTP(idx);
-    var max = Math.floor(tp / EX_UNIT) * EX_UNIT;
-    var html = '<div style="font-size:18px;font-weight:900;">🎁 ポイントを こうかん</div>' +
+  function exMain(pool, amt) {
+    var pc = poolOf(pool);
+    var idx = activeProfileIndex, tp = pc.get(idx);
+    var max = Math.floor(tp / pc.unit) * pc.unit;
+    var html = '<div style="font-size:18px;font-weight:900;">' + pc.title + '</div>' +
       '<div style="font-size:14px;margin-top:6px;">いま <span style="font-size:24px;font-weight:900;color:#e65100;">' + tp + ' p</span></div>' +
       '<button id="fyExHistBtn" style="margin-top:6px;border:1px dashed #b0a090;background:#fff;color:#806c5a;font-size:12px;font-weight:700;border-radius:10px;padding:6px 14px;">📜 ポイントの 履歴</button>';
-    if (max < EX_UNIT) {
-      html += '<div style="font-size:14px;font-weight:800;line-height:1.7;margin:12px 0;">' + EX_UNIT + 'ポイントから こうかん できるよ！<br>あと <b>' + (EX_UNIT - tp) + '</b> ポイント！</div>';
+    if (max < pc.unit) {
+      html += '<div style="font-size:14px;font-weight:800;line-height:1.7;margin:12px 0;">' + pc.unit + 'ポイントから こうかん できるよ！<br>あと <b>' + (pc.unit - tp) + '</b> ポイント！</div>';
     } else {
-      if (!amt || amt > max || amt < EX_UNIT) amt = EX_UNIT;
+      if (!amt || amt > max || amt < pc.unit) amt = pc.unit;
       var cs = "width:44px;height:44px;border-radius:50%;border:none;background:#78a9c8;color:#fff;font-size:26px;font-weight:900;cursor:pointer;";
       html += '<div style="display:flex;align-items:center;justify-content:center;gap:16px;margin:12px 0;">' +
-        '<button id="fyExMinus" style="' + cs + (amt <= EX_UNIT ? 'opacity:.3;' : '') + '">−</button>' +
+        '<button id="fyExMinus" style="' + cs + (amt <= pc.unit ? 'opacity:.3;' : '') + '">−</button>' +
         '<b id="fyExAmt" style="font-size:38px;min-width:80px;">' + amt + '</b>' +
         '<button id="fyExPlus" style="' + cs + (amt >= max ? 'opacity:.3;' : '') + '">＋</button></div>' +
         '<button id="fyExGo" style="' + BTN + 'background:#ff7043;color:#fff;">' + amt + 'ポイント こうかんする</button>' +
         '<div style="font-size:12px;color:#806c5a;line-height:1.7;margin-top:8px;">こうかんすると、ポイントが へります。<br>もどせません。</div>';
     }
     /* さいきんの こうかん（スクショを とりわすれたとき） */
-    var now = Date.now(), recent = exLog(idx).filter(function (e) { return (e.us && !e.sentAt) || now - (e.sentAt || e.t) < EX_DAYS * 86400000; });
+    var now = Date.now(), recent = exLog(pool, idx).filter(function (e) { return (e.us && !e.sentAt) || now - (e.sentAt || e.t) < EX_DAYS * 86400000; });
     if (recent.length) {
       html += '<div style="font-size:12px;font-weight:800;margin-top:14px;text-align:left;">さいきんの こうかん（せんせいに おくってから ' + EX_DAYS + '日で きえるよ）</div>';
-      recent.slice().reverse().forEach(function (e) { html += receiptHtml(e); });
+      recent.slice().reverse().forEach(function (e) { html += receiptHtml(pool, e); });
     }
     html += '<button id="fyExClose" style="' + BTN + 'background:#ff9800;color:#fff;font-weight:900;position:sticky;bottom:-16px;z-index:5;box-shadow:0 -14px 14px -6px rgba(253,248,237,.95);">◀ もどる</button>';
     exShell(html);
 
     var q = function (id) { return document.getElementById(id); };
-    if (q("fyExMinus")) q("fyExMinus").addEventListener("click", function () { exMain(Math.max(EX_UNIT, amt - EX_UNIT)); });
-    if (q("fyExPlus")) q("fyExPlus").addEventListener("click", function () { exMain(Math.min(max, amt + EX_UNIT)); });
-    if (q("fyExGo")) q("fyExGo").addEventListener("click", function () { exConfirm(amt); });
-    if (q("fyExHistBtn")) q("fyExHistBtn").addEventListener("click", function () { exHistory(); });
+    if (q("fyExMinus")) q("fyExMinus").addEventListener("click", function () { exMain(pool, Math.max(pc.unit, amt - pc.unit)); });
+    if (q("fyExPlus")) q("fyExPlus").addEventListener("click", function () { exMain(pool, Math.min(max, amt + pc.unit)); });
+    if (q("fyExGo")) q("fyExGo").addEventListener("click", function () { exConfirm(pool, amt); });
+    if (q("fyExHistBtn")) q("fyExHistBtn").addEventListener("click", function () { exHistory(pool); });
     q("fyExClose").addEventListener("click", function () { exClose(); try { initProfiles(); } catch (e) {} });
   }
 
-  function exConfirm(amt) {
-    exShell('<div style="font-size:30px;">🎁</div>' +
+  function exConfirm(pool, amt) {
+    exShell('<div style="font-size:30px;">' + poolOf(pool).emoji + '</div>' +
       '<div style="font-size:20px;font-weight:900;margin:6px 0;">' + amt + 'ポイント こうかん する？</div>' +
       '<div style="font-size:13px;color:#806c5a;line-height:1.7;">ポイントが へります。<br>もどせません。</div>' +
       '<button id="fyExYes" style="' + BTN + 'background:#ff7043;color:#fff;">する</button>' +
       '<button id="fyExNo" style="' + BTN + 'background:#ccc;color:#5b4636;">やめる</button>');
-    document.getElementById("fyExYes").addEventListener("click", function () { exDo(amt); });
-    document.getElementById("fyExNo").addEventListener("click", function () { exMain(amt); });
+    document.getElementById("fyExYes").addEventListener("click", function () { exDo(pool, amt); });
+    document.getElementById("fyExNo").addEventListener("click", function () { exMain(pool, amt); });
   }
 
-  function exDo(amt) {
+  function exDo(pool, amt) {
     if (exBusy) return;
     exBusy = true;
     try {
-      var idx = activeProfileIndex, tp = getTP(idx);
-      if (amt < EX_UNIT || amt % EX_UNIT !== 0 || tp < amt) { exMain(EX_UNIT); return; }
+      var pc = poolOf(pool);
+      var idx = activeProfileIndex, tp = pc.get(idx);
+      if (amt < pc.unit || amt % pc.unit !== 0 || tp < amt) { exMain(pool, pc.unit); return; }
       var rest = tp - amt;
       var d = dstr(new Date());
       var name = (typeof profiles !== "undefined" && profiles[idx]) || "";
-      var seq = (parseInt(localStorage.getItem("fy_tp_seq_" + idx), 10) || 0) + 1; try { localStorage.setItem("fy_tp_seq_" + idx, String(seq)); } catch (eS) {}
-      var code = (typeof window.fyExchangeCode === "function") ? window.fyExchangeCode(name, amt, rest, d, seq) : "----";
+      var seq = (parseInt(localStorage.getItem(pc.seqKey + idx), 10) || 0) + 1; try { localStorage.setItem(pc.seqKey + idx, String(seq)); } catch (eS) {}
+      var code = (typeof window.fyExchangeCode === "function") ? window.fyExchangeCode(name, amt, rest, d, seq, pool) : "----";
       var e = { t: Date.now(), d: d, amt: amt, rest: rest, code: code, name: name, seq: seq };
-      Storage.set(K.tp(idx), rest);
+      Storage.set(pc.tpKey + idx, rest);
       e.us = 1;
-      var log = exLog(idx); log.push(e);
+      var log = exLog(pool, idx); log.push(e);
       if (log.length > 20) log = log.slice(log.length - 20);
-      Storage.set("fy_tp_log_" + idx, log);
-      exShell('<div style="font-size:16px;font-weight:900;">こうかん できたよ！</div>' + receiptHtml(e) +
+      Storage.set(pc.logKey + idx, log);
+      exShell('<div style="font-size:16px;font-weight:900;">こうかん できたよ！</div>' + receiptHtml(pool, e) +
         '<button id="fyExDone" style="' + BTN + 'background:#ffb300;color:#5b4636;">とじる</button>');
       document.getElementById("fyExDone").addEventListener("click", function () { exClose(); try { initProfiles(); } catch (er) {} });
     } finally {
@@ -3221,7 +3284,7 @@ window.fyRestoreText = function (text, code) { return text + "\n\n▼ ここを 
     }
   }
 
-  /* トップ画面の「ポイントを こうかん」ボタン */
+  /* トップ画面の「ポイントを こうかん」ボタン（まいにち・マスター 2つ） */
   function renderExBtn() {
     var anchor = document.getElementById("stampMiniBox");
     if (!anchor || !anchor.parentNode) return;
@@ -3229,16 +3292,19 @@ window.fyRestoreText = function (text, code) { return text + "\n\n▼ ここを 
     if (!w) {
       w = document.createElement("div");
       w.id = "fyExBtnWrap";
-      w.style.cssText = "display:flex;justify-content:center;margin-top:6px;";
-      w.innerHTML = '<button id="fyExBtn" style="border:none;background:#8dbb8d;color:#fff;font-size:13px;font-weight:800;border-radius:10px;padding:8px 16px;cursor:pointer;">🎁 ポイントを こうかん</button>';
+      w.style.cssText = "display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:6px;";
+      w.innerHTML =
+        '<button id="fyExBtnD" style="border:none;background:#78a9c8;color:#fff;font-size:13px;font-weight:800;border-radius:10px;padding:8px 16px;cursor:pointer;">🍬 まいにちポイントを こうかん</button>' +
+        '<button id="fyExBtn" style="border:none;background:#8dbb8d;color:#fff;font-size:13px;font-weight:800;border-radius:10px;padding:8px 16px;cursor:pointer;">🎁 マスターポイントを こうかん</button>';
       anchor.parentNode.insertBefore(w, anchor.nextSibling);
-      document.getElementById("fyExBtn").addEventListener("click", function () { exMain(EX_UNIT); });
+      document.getElementById("fyExBtn").addEventListener("click", function () { exMain("master", POOLS.master.unit); });
+      document.getElementById("fyExBtnD").addEventListener("click", function () { exMain("daily", POOLS.daily.unit); });
     }
     w.style.display = isRegistered(activeProfileIndex) ? "flex" : "none";
   }
 
   /* 保護者ページ用 */
-  window.fyParentTP = function (idx) { return getTP(idx) + " p"; };
+  window.fyParentTP = function (idx) { return getTP(idx) + " p（マスター）／ " + getDailyTP(idx) + " p（まいにち）"; };
   window.fyParentStamps = function (idx) { return daysThisWeek(idx) + "日（月〜日）"; };
 
   /* 2026-11-24：先生ページの「🧪 先週4日ぶんのハンコ」「🧪 ハンコとポイントをリセット」ボタンは、
@@ -3254,7 +3320,7 @@ window.fyRestoreText = function (text, code) { return text + "\n\n▼ ここを 
     Storage.set(K.notice(idx), null);
   };
   window.fyJmpResetHankoPoints = function (idx) {
-    [K.stamps(idx), K.tp(idx), K.paid(idx), K.notice(idx), "fy_tp_log_" + idx].forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
+    [K.stamps(idx), K.tp(idx), K.tpd(idx), K.paid(idx), K.notice(idx), "fy_tp_log_" + idx, "fy_tpd_log_" + idx, "fy_tp_earn_" + idx, "fy_tpd_earn_" + idx, "fy_pt_split_" + idx].forEach(function (k) { try { localStorage.removeItem(k); } catch (e) {} });
     voice1Done = {};
   };
 
@@ -3982,7 +4048,8 @@ window.fyRestoreText = function (text, code) { return text + "\n\n▼ ここを 
         '<input id="fuTot" class="modal-input" type="number" min="0" placeholder="20問 全部一発正解の 回数">' +
         '<input id="fuRb" class="modal-input" type="number" min="0" placeholder="連続の 最高（回）">' +
         '<input id="fuRn" class="modal-input" type="number" min="0" placeholder="連続の いま（回）">' +
-        '<input id="fuTp" class="modal-input" type="number" min="0" placeholder="トレーニングポイント（いま 何p）">' +
+        '<input id="fuTp" class="modal-input" type="number" min="0" placeholder="マスターポイント（いま 何p）">' +
+        '<input id="fuTpd" class="modal-input" type="number" min="0" placeholder="まいにちポイント（いま 何p）">' +
         '<div style="font-size:11px;color:#806c5a;">合格した レベル（0〜5）</div>' +
         '<div style="display:flex;gap:4px;margin-bottom:6px;">' +
           '<select id="fuLt" class="modal-input" style="margin:0;"><option value="0">ト音 0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select>' +
@@ -4008,7 +4075,7 @@ window.fyRestoreText = function (text, code) { return text + "\n\n▼ ここを 
         '<div id="fuMemoOut" style="font-size:13px;font-weight:800;margin-top:4px;"></div></details>' +
         '<details id="fuOldBox" style="margin-top:8px;"><summary style="font-size:12px;font-weight:800;color:#806c5a;padding:6px 0;">15日より 前の コードを しらべる（ふだんは つかいません）</summary>' +
         '<div style="font-size:11px;color:#806c5a;margin-bottom:4px;">なまえは ① を つかいます。しゅるい・ひづけ を えらんで、正しい コードを 出して くらべます。</div>' +
-        '<select id="fuType" class="modal-input"><option value="">▼ しゅるいを えらんでね</option><option value="treble">ト音記号マスター</option><option value="bass">ヘ音記号マスター</option><option value="master">ふよみマスター</option><option value="legend5">ふよみレジェンド（100曲）</option><option value="maestro">ふよみマエストロ（100曲）</option><option value="exchange">ポイント こうかん</option></select>' +
+        '<select id="fuType" class="modal-input"><option value="">▼ しゅるいを えらんでね</option><option value="treble">ト音記号マスター</option><option value="bass">ヘ音記号マスター</option><option value="master">ふよみマスター</option><option value="legend5">ふよみレジェンド（100曲）</option><option value="maestro">ふよみマエストロ（100曲）</option><option value="exchange">🎁 マスターポイント こうかん</option><option value="exchangeD">🍬 まいにちポイント こうかん</option></select>' +
         '<input id="fuDate" class="modal-input" type="date">' +
         '<div style="font-size:11px;color:#806c5a;">「ポイント こうかん」のときだけ、スクショの 数字を 入れてね</div>' +
         '<div style="display:flex;gap:4px;"><input id="fuAmt" class="modal-input" type="number" min="0" placeholder="こうかんした p"><input id="fuRest" class="modal-input" type="number" min="0" placeholder="のこり p"></div>' +
@@ -4098,12 +4165,12 @@ window.fyRestoreText = function (text, code) { return text + "\n\n▼ ここを 
       $("fuRestBtn").addEventListener("click", function () {
         var out = $("fuRestOut"); out.innerHTML = "";
         var name = needName(out); if (!name) return;
-        var map = { frName: name, frDt: $("fuDt").value, frDb: $("fuDb").value, frDm: $("fuDm").value, frTot: $("fuTot").value, frRb: $("fuRb").value, frRn: $("fuRn").value, frTp: $("fuTp").value, frLt: $("fuLt").value, frLb: $("fuLb").value, frLa: $("fuLa").value };
+        var map = { frName: name, frDt: $("fuDt").value, frDb: $("fuDb").value, frDm: $("fuDm").value, frTot: $("fuTot").value, frRb: $("fuRb").value, frRn: $("fuRn").value, frTp: $("fuTp").value, frTpd: $("fuTpd").value, frLt: $("fuLt").value, frLb: $("fuLb").value, frLa: $("fuLa").value };
         Object.keys(map).forEach(function (k) { var e = $(k); if (e) e.value = map[k]; });
         if (typeof window.fyMakeRestore !== "function" || !$("frOut")) { out.innerHTML = '<div style="padding:8px;">いま つかえません</div>'; return; }
         window.fyMakeRestore();
         var code = $("frOut").value;
-        if (!/^FY2\./.test(code)) { out.innerHTML = '<div style="padding:8px;color:#c62828;">' + esc(code) + '</div>'; return; }
+        if (!/^FY3\./.test(code)) { out.innerHTML = '<div style="padding:8px;color:#c62828;">' + esc(code) + '</div>'; return; }
         remember(name); showNames();
         card(window.fyRestoreText(name + " さんの 復元コードです。\n" + code, code), out);
       });
@@ -4409,6 +4476,27 @@ window.FYAK = FYAK;
   }
   function clickOld(sel) { try { var e = typeof sel === "string" ? document.querySelector(sel) : sel; if (e) e.click(); } catch (e2) {} }
 
+  /* 2026-11-29：新しいトップ画面の「ポイント」ボタン →「まいにち」「マスター」どちらを こうかんするか えらぶ がめん */
+  function fyPtPicker() {
+    var idx = activeProfileIndex;
+    var ptsM = Storage.getNumber("fy_tp_" + idx, 0), ptsD = Storage.getNumber("fy_tpd_" + idx, 0);
+    var ov = document.createElement("div");
+    ov.id = "fyPtPick";
+    ov.style.cssText = "position:fixed;top:0;left:0;width:100%;height:100%;z-index:9100;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;padding:14px;box-sizing:border-box;";
+    var BTN2 = "width:100%;border:none;border-radius:12px;padding:14px;font-size:16px;font-weight:800;cursor:pointer;margin-top:10px;";
+    ov.innerHTML = '<div style="background:#fdf8ed;border-radius:18px;padding:18px;width:100%;max-width:320px;text-align:center;color:#5b4636;box-shadow:0 4px 18px rgba(0,0,0,.25);">' +
+      '<div style="font-size:16px;font-weight:900;">どちらを こうかんする？</div>' +
+      '<button id="fyPtPickD" style="' + BTN2 + 'background:#78a9c8;color:#fff;">🍬 まいにちポイント（いま ' + ptsD + 'p）</button>' +
+      '<button id="fyPtPickM" style="' + BTN2 + 'background:#8dbb8d;color:#fff;">🎁 マスターポイント（いま ' + ptsM + 'p）</button>' +
+      '<button id="fyPtPickClose" style="' + BTN2 + 'background:#ccc;color:#5b4636;">もどる</button>' +
+      '</div>';
+    document.body.appendChild(ov);
+    function close() { try { ov.remove(); } catch (e) {} }
+    document.getElementById("fyPtPickD").addEventListener("click", function () { close(); clickOld("#fyExBtnD"); });
+    document.getElementById("fyPtPickM").addEventListener("click", function () { close(); clickOld("#fyExBtn"); });
+    document.getElementById("fyPtPickClose").addEventListener("click", close);
+  }
+
   function ymd(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
   /* 「きょうは おわり」で たしかめた ハンコの ひづけ。はじめは、いま ある ハンコを ぜんぶ たしかめずみに する（きょうの ぶん だけ のこす） */
   function okList(idx) {
@@ -4506,7 +4594,10 @@ window.FYAK = FYAK;
       var finalSentToday = (cs.state === "final") && localStorage.getItem("fy_cancel_sent_" + idx + "_" + ymdNow()) === "1";
       var dormantSentKey = localStorage.getItem("fy_dormant_sent_" + idx) || "";
       var dormantNeedSend = isDormant && dormantSentKey !== (cs.key || "");
-      var pts = Storage.getNumber("fy_tp_" + idx, 0);
+      try { if (window.fyEnsureSplit) window.fyEnsureSplit(idx); } catch (e) {}
+      var ptsM = Storage.getNumber("fy_tp_" + idx, 0);
+      var ptsD = Storage.getNumber("fy_tpd_" + idx, 0);
+      var ptsCan = (ptsD >= 5 || ptsM >= 10);
       var wk = false; try { wk = fyWakabaOn(); } catch (e) {}
       var doBest = null; try { doBest = getDoTestBest(idx); } catch (e) {}
       var dbg = Storage.get("onpu_debug_unlocked_" + idx);
@@ -4549,7 +4640,7 @@ window.FYAK = FYAK;
           '<button class="hello" id="fyNLName">' + esc(name) + '<small> さん' + (many > 1 ? " ▼" : "") + '</small></button>' +
           (wk ? '<button class="wk" id="fyNLWk">🌱 わかば</button>' : '') + '</div>' +
         cancelBigNote +
-        '<button class="pt' + (pts >= 10 ? " can" : "") + '" id="fyNLPt"' + (isDormant ? ' style="opacity:.5"' : '') + '><b>' + pts + '</b><span>ポイント</span>' + (exUns ? '<span class="dot" style="top:-8px;right:-6px;">📨</span>' : '') + '</button>' +
+        '<button class="pt' + (ptsCan ? " can" : "") + '" id="fyNLPt"' + (isDormant ? ' style="opacity:.5"' : '') + '><b style="font-size:.75em;">🍬' + ptsD + ' ／ 🎁' + ptsM + '</b><span>ポイント</span>' + (exUns ? '<span class="dot" style="top:-8px;right:-6px;">📨</span>' : '') + '</button>' +
         '<div class="hk" id="fyNLHk"' + (isDormant ? ' style="opacity:.5"' : '') + '>' + hk + '</div>' +
         '<div class="road"' + (isDormant ? ' style="opacity:.5"' : '') + '>' +
           '<button class="st s1' + (here === 1 ? " here" : "") + '" id="fyNLDo"><div class="ic">🎵</div><div>6つの「ド」</div>' + (doOk ? '<span class="r">💮</span>' : '') + '</button>' +
@@ -4579,7 +4670,7 @@ window.FYAK = FYAK;
       if ($("fyNLEv")) $("fyNLEv").addEventListener("click", function () { if (isDormant) return cancelAlert(); clickOld("#fyEvBtn"); });
       $("fyNLRec").addEventListener("click", function () { try { window.showCardCodes(); } catch (e) {} });
       $("fyNLBook").addEventListener("click", function () { try { window.showCardBook(); } catch (e) {} });
-      $("fyNLPt").addEventListener("click", function () { if (isDormant) return cancelAlert(); clickOld("#fyExBtn"); });
+      $("fyNLPt").addEventListener("click", function () { if (isDormant) return cancelAlert(); fyPtPicker(); });
       $("fyNLOw").addEventListener("click", function () {
         if (isDormant) return cancelAlert();
         var o = okList(idx), pend = o.pend.slice(), today = ymd(new Date());
