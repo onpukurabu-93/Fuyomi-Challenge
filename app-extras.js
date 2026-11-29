@@ -2,7 +2,7 @@
 (function () { try { var st = document.createElement("style"); st.textContent = "@keyframes fyLB{0%{box-shadow:0 0 0 0 rgba(6,199,85,.85)}100%{box-shadow:0 0 0 16px rgba(6,199,85,0)}}.fyLineBlink{animation:fyLB 1.1s ease-out infinite;outline:3px solid #b9f6ca}"; document.head.appendChild(st); } catch (e) {} })();
 /* ★ 公式LINEの ID（せいとから せんせいへ おくる ボタンは、このトークを ちょくせつ ひらく） */
 window.FY_OA = "@892rfjzh";
-window.FY_EXTRAS_VER = "1124q";
+window.FY_EXTRAS_VER = "1124r";
 /* 2026-11-22：以前の テストで「あと1もんへ（テスト）」が ONの ままに なっていた 端末が あったので、1回だけ 強制的に けす */
 (function () { try { if (!localStorage.getItem("fy_cleared_test_skip_1124b")) { localStorage.removeItem("fy_test_skip"); localStorage.setItem("fy_cleared_test_skip_1124b", "1"); } } catch (e) {} })();
 /* 公式LINEを ちょくせつ ひらく（iPadでは うごいた。iPhoneでは 一覧が出る＝まちがいは おきない）。つかわない ときは false */
@@ -4413,9 +4413,11 @@ window.FYAK = FYAK;
     "#fyTop .hello{position:absolute;left:92px;top:44px;max-width:190px;background:#fff;border:none;border-radius:20px;padding:7px 14px 8px;font-weight:900;font-size:20px;color:#5a4636;box-shadow:0 4px 0 rgba(90,70,54,.10);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:inherit}" +
     "#fyTop .hello small{font-size:12px}" +
     "#fyTop .wk{position:absolute;left:94px;top:92px;font-size:12px;font-weight:800;background:#e3f3dc;border:2px solid #86c57f;border-radius:14px;padding:3px 10px;color:#2e7d32;font-family:inherit;touch-action:manipulation}" +
-    "#fyTop .pt{position:absolute;right:14px;top:58px;z-index:3;background:#ff8fab;color:#fff;border-radius:50%;width:64px;height:64px;text-align:center;font-weight:900;border:4px solid #fff;box-shadow:0 5px 0 rgba(160,60,90,.35);transform:rotate(8deg);font-family:inherit;padding:0;touch-action:manipulation}" +
+    "#fyTop .pt{position:absolute;right:14px;top:60px;z-index:3;display:flex;align-items:stretch;background:#ff8fab;border-radius:26px;border:4px solid #fff;box-shadow:0 5px 0 rgba(160,60,90,.35);font-family:inherit;padding:0;touch-action:manipulation}" +
     "@keyframes fyNLp{0%{box-shadow:0 5px 0 rgba(160,60,90,.35),0 0 0 0 rgba(255,143,171,.9)}100%{box-shadow:0 5px 0 rgba(160,60,90,.35),0 0 0 14px rgba(255,143,171,0)}}#fyTop .pt.can{animation:none}" +
-    "#fyTop .pt b{font-size:21px;display:block;line-height:1;margin-top:11px}#fyTop .pt span{font-size:9px}" +
+    "#fyTop .pt .ptHalf{background:none;border:none;color:#fff;font-weight:900;font-size:16px;padding:9px 13px;font-family:inherit;touch-action:manipulation;white-space:nowrap}" +
+    "#fyTop .pt .ptHalf:first-child{border-radius:22px 0 0 22px}#fyTop .pt .ptHalf:last-child{border-radius:0 22px 22px 0}" +
+    "#fyTop .pt .ptDiv{width:2px;flex:none;background:rgba(255,255,255,.55);margin:9px 0}" +
     "#fyTop .hk{flex:none;margin:6px 14px 0;background:#fff;border-radius:22px;padding:6px 12px 7px;border:3px dashed #a9d8f5;display:flex;justify-content:space-between;cursor:pointer}" +
     "#fyTop .hk div{width:38px;text-align:center;font-size:11px;font-weight:900;color:#9bb4c7}" +
     "#fyTop .hk i{display:block;width:38px;height:38px;border-radius:50%;background:#eef6fc;margin-top:2px;font-style:normal;font-size:24px;line-height:38px}" +
@@ -4475,27 +4477,6 @@ window.FYAK = FYAK;
     d.remove(); schedule();
   }
   function clickOld(sel) { try { var e = typeof sel === "string" ? document.querySelector(sel) : sel; if (e) e.click(); } catch (e2) {} }
-
-  /* 2026-11-29：新しいトップ画面の「ポイント」ボタン →「まいにち」「マスター」どちらを こうかんするか えらぶ がめん */
-  function fyPtPicker() {
-    var idx = activeProfileIndex;
-    var ptsM = Storage.getNumber("fy_tp_" + idx, 0), ptsD = Storage.getNumber("fy_tpd_" + idx, 0);
-    var ov = document.createElement("div");
-    ov.id = "fyPtPick";
-    ov.style.cssText = "position:fixed;top:0;left:0;width:100%;height:100%;z-index:9100;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;padding:14px;box-sizing:border-box;";
-    var BTN2 = "width:100%;border:none;border-radius:12px;padding:14px;font-size:16px;font-weight:800;cursor:pointer;margin-top:10px;";
-    ov.innerHTML = '<div style="background:#fdf8ed;border-radius:18px;padding:18px;width:100%;max-width:320px;text-align:center;color:#5b4636;box-shadow:0 4px 18px rgba(0,0,0,.25);">' +
-      '<div style="font-size:16px;font-weight:900;">どちらを こうかんする？</div>' +
-      '<button id="fyPtPickD" style="' + BTN2 + 'background:#78a9c8;color:#fff;">🍬 まいにちポイント（いま ' + ptsD + 'p）</button>' +
-      '<button id="fyPtPickM" style="' + BTN2 + 'background:#8dbb8d;color:#fff;">🎁 マスターポイント（いま ' + ptsM + 'p）</button>' +
-      '<button id="fyPtPickClose" style="' + BTN2 + 'background:#ccc;color:#5b4636;">もどる</button>' +
-      '</div>';
-    document.body.appendChild(ov);
-    function close() { try { ov.remove(); } catch (e) {} }
-    document.getElementById("fyPtPickD").addEventListener("click", function () { close(); clickOld("#fyExBtnD"); });
-    document.getElementById("fyPtPickM").addEventListener("click", function () { close(); clickOld("#fyExBtn"); });
-    document.getElementById("fyPtPickClose").addEventListener("click", close);
-  }
 
   function ymd(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
   /* 「きょうは おわり」で たしかめた ハンコの ひづけ。はじめは、いま ある ハンコを ぜんぶ たしかめずみに する（きょうの ぶん だけ のこす） */
@@ -4640,7 +4621,12 @@ window.FYAK = FYAK;
           '<button class="hello" id="fyNLName">' + esc(name) + '<small> さん' + (many > 1 ? " ▼" : "") + '</small></button>' +
           (wk ? '<button class="wk" id="fyNLWk">🌱 わかば</button>' : '') + '</div>' +
         cancelBigNote +
-        '<button class="pt' + (ptsCan ? " can" : "") + '" id="fyNLPt"' + (isDormant ? ' style="opacity:.5"' : '') + '><b style="font-size:.75em;">🍬' + ptsD + ' ／ 🎁' + ptsM + '</b><span>ポイント</span>' + (exUns ? '<span class="dot" style="top:-8px;right:-6px;">📨</span>' : '') + '</button>' +
+        '<div class="pt' + (ptsCan ? " can" : "") + '" id="fyNLPt"' + (isDormant ? ' style="opacity:.5"' : '') + '>' +
+          '<button class="ptHalf" id="fyNLPtD">🍬' + ptsD + '</button>' +
+          '<span class="ptDiv"></span>' +
+          '<button class="ptHalf" id="fyNLPtM">🎁' + ptsM + '</button>' +
+          (exUns ? '<span class="dot" style="top:-8px;right:-6px;">📨</span>' : '') +
+        '</div>' +
         '<div class="hk" id="fyNLHk"' + (isDormant ? ' style="opacity:.5"' : '') + '>' + hk + '</div>' +
         '<div class="road"' + (isDormant ? ' style="opacity:.5"' : '') + '>' +
           '<button class="st s1' + (here === 1 ? " here" : "") + '" id="fyNLDo"><div class="ic">🎵</div><div>6つの「ド」</div>' + (doOk ? '<span class="r">💮</span>' : '') + '</button>' +
@@ -4670,7 +4656,8 @@ window.FYAK = FYAK;
       if ($("fyNLEv")) $("fyNLEv").addEventListener("click", function () { if (isDormant) return cancelAlert(); clickOld("#fyEvBtn"); });
       $("fyNLRec").addEventListener("click", function () { try { window.showCardCodes(); } catch (e) {} });
       $("fyNLBook").addEventListener("click", function () { try { window.showCardBook(); } catch (e) {} });
-      $("fyNLPt").addEventListener("click", function () { if (isDormant) return cancelAlert(); fyPtPicker(); });
+      $("fyNLPtD").addEventListener("click", function (e) { e.stopPropagation(); if (isDormant) return cancelAlert(); clickOld("#fyExBtnD"); });
+      $("fyNLPtM").addEventListener("click", function (e) { e.stopPropagation(); if (isDormant) return cancelAlert(); clickOld("#fyExBtn"); });
       $("fyNLOw").addEventListener("click", function () {
         if (isDormant) return cancelAlert();
         var o = okList(idx), pend = o.pend.slice(), today = ymd(new Date());
