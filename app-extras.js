@@ -2,7 +2,7 @@
 (function () { try { var st = document.createElement("style"); st.textContent = "@keyframes fyLB{0%{box-shadow:0 0 0 0 rgba(6,199,85,.85)}100%{box-shadow:0 0 0 16px rgba(6,199,85,0)}}.fyLineBlink{animation:fyLB 1.1s ease-out infinite;outline:3px solid #b9f6ca}"; document.head.appendChild(st); } catch (e) {} })();
 /* ★ 公式LINEの ID（せいとから せんせいへ おくる ボタンは、このトークを ちょくせつ ひらく） */
 window.FY_OA = "@892rfjzh";
-window.FY_EXTRAS_VER = "1124n";
+window.FY_EXTRAS_VER = "1124o";
 /* 2026-11-22：以前の テストで「あと1もんへ（テスト）」が ONの ままに なっていた 端末が あったので、1回だけ 強制的に けす */
 (function () { try { if (!localStorage.getItem("fy_cleared_test_skip_1124b")) { localStorage.removeItem("fy_test_skip"); localStorage.setItem("fy_cleared_test_skip_1124b", "1"); } } catch (e) {} })();
 /* 公式LINEを ちょくせつ ひらく（iPadでは うごいた。iPhoneでは 一覧が出る＝まちがいは おきない）。つかわない ときは false */
@@ -1529,6 +1529,8 @@ window.fyRestoreText = function (text, code) { return text + "\n\n▼ ここを 
 
     /* マスターの声は、おいわい画面が出てから鳴らす（はじめて取るときだけ） */
     heldVoice = null;
+    /* 2026-11-29：この回のタイトルせりふが 何だったか（鳴らなければ null）を、いちどリセットしておく */
+    lastTitleKind = null;
     suppressMasterVoice = !!(acc === 100 && is20 && selectedLevel === 5 &&
       ((selectedClef === "treble" && !findAch(idx, "treble")) || (selectedClef === "bass" && !findAch(idx, "bass"))));
     /* はじめての マスターの けっか画面：すごい → ファンファーレ → 「おめでとう」 */
@@ -1651,9 +1653,21 @@ window.fyRestoreText = function (text, code) { return text + "\n\n▼ ここを 
       try { setResultButtonsDisabled(true); } catch (eRBd) {}
       /* 万一、ボタン以外の操作などで おいわいが 取り消されても、つぎの画面で 出しなおせるように 控えておく */
       try { Storage.set("fy_cel_pending_" + idx, cel); } catch (eCPs) {}
-      var sMs = getSoundDurationMs("sugoiAudio") || 1500;
-      var fMs = getSoundDurationMs("tasseiFanfareAudio") || 3000;
-      var wait = sMs + 200 + fMs + 1200;
+      /* 2026-11-29：この回 鳴ったタイトルせりふに あわせて 待ち時間を きめる。
+         90%台（ごうかく）の回は ファンファーレが 鳴らないので、すごい＋ファンファーレの長さで 待つと、
+         むだに長い 無音に なってしまう（先生のご指摘）。 */
+      var wait;
+      if (lastTitleKind === "goukaku") {
+        var gMs = getSoundDurationMs("zundaGoukakuAudio") || 1500;
+        wait = gMs + 200 + 1200;
+      } else if (lastTitleKind === "sugoi") {
+        var sMs = getSoundDurationMs("sugoiAudio") || 1500;
+        var fMs = getSoundDurationMs("tasseiFanfareAudio") || 3000;
+        wait = sMs + 200 + fMs + 1200;
+      } else {
+        /* タイトルせりふが 鳴らない回（おしい・あとすこし 等）でも、半期メダルなどの カードは 出ることがある */
+        wait = 900;
+      }
       var extra = seqEndAt - Date.now() + 400;
       if (extra > wait) wait = extra;
       delayedTimers.push(setTimeout(function () { nextCel(); }, wait));
@@ -1946,6 +1960,9 @@ window.fyRestoreText = function (text, code) { return text + "\n\n▼ ここを 
   var origPlay = window.playAudioCloned;
   var lastSugoiAt = 0;
   var lastGoukakuAt = 0;
+  /* 2026-11-29：この回、タイトルせりふが「すごい」だったか「ごうかく」だったか（鳴らなかった回は null）。
+     おいわいカードを出すまでの 待ち時間を、実さいに鳴ったせりふの長さに あわせるために つかう。 */
+  var lastTitleKind = null;
   var seqEndAt = 0;
   var delayedTimers = [];
   var unlockTimer = null;
@@ -1953,7 +1970,7 @@ window.fyRestoreText = function (text, code) { return text + "\n\n▼ ここを 
 
   window.playAudioCloned = function (id) {
     if (id === "sugoiAudio") {
-      lastSugoiAt = Date.now(); seqEndAt = 0;
+      lastSugoiAt = Date.now(); seqEndAt = 0; lastTitleKind = "sugoi";
       if (omedetoPending) {
         omedetoPending = false;
         var sM = getSoundDurationMs("sugoiAudio") || 1500, fM = getSoundDurationMs("tasseiFanfareAudio") || 3000, oM = getSoundDurationMs("zundaOmedetoAudio") || 1500;
@@ -1961,7 +1978,7 @@ window.fyRestoreText = function (text, code) { return text + "\n\n▼ ここを 
         seqEndAt = Date.now() + sM + 200 + fM + 100 + oM + 400;
       }
     }
-    if (id === "zundaGoukakuAudio") { lastGoukakuAt = Date.now(); seqEndAt = 0; }
+    if (id === "zundaGoukakuAudio") { lastGoukakuAt = Date.now(); seqEndAt = 0; lastTitleKind = "goukaku"; }
 
     var sinceSugoi = Date.now() - lastSugoiAt;
     var sinceGoukaku = Date.now() - lastGoukakuAt;
