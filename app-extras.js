@@ -2,7 +2,7 @@
 (function () { try { var st = document.createElement("style"); st.textContent = "@keyframes fyLB{0%{box-shadow:0 0 0 0 rgba(6,199,85,.85)}100%{box-shadow:0 0 0 16px rgba(6,199,85,0)}}.fyLineBlink{animation:fyLB 1.1s ease-out infinite;outline:3px solid #b9f6ca}"; document.head.appendChild(st); } catch (e) {} })();
 /* ★ 公式LINEの ID（せいとから せんせいへ おくる ボタンは、このトークを ちょくせつ ひらく） */
 window.FY_OA = "@892rfjzh";
-window.FY_EXTRAS_VER = "1124l";
+window.FY_EXTRAS_VER = "1124n";
 /* 2026-11-22：以前の テストで「あと1もんへ（テスト）」が ONの ままに なっていた 端末が あったので、1回だけ 強制的に けす */
 (function () { try { if (!localStorage.getItem("fy_cleared_test_skip_1124b")) { localStorage.removeItem("fy_test_skip"); localStorage.setItem("fy_cleared_test_skip_1124b", "1"); } } catch (e) {} })();
 /* 公式LINEを ちょくせつ ひらく（iPadでは うごいた。iPhoneでは 一覧が出る＝まちがいは おきない）。つかわない ときは false */
@@ -446,6 +446,20 @@ window.fyRestoreText = function (text, code) { return text + "\n\n▼ ここを 
     if (rec.type === "lvclear") return "せいかいりつ 90%いじょうで ごうかく！";
     return "おめでとう！";
   }
+  /* 2026-11-29：カード画面（おいわい・いちらん）だけで つかう、改行の いち。
+     せんせいに おくる LINEの文面や コードいちらんは、titleOf／subOf の そのままの 1文を つかうので、
+     ここでは さわらない（改行は、いみの まとまりごとに、きめうちで 入れる）。 */
+  function titleLines(rec) {
+    if (rec.type === "lvclear") return [(rec.ev || "") + " レベル" + rec.lv, "はじめて ごうかく"];
+    if (rec.type === "half" || rec.type === "halfend") return [rec.ev || "", rec.award || INFO[rec.type].label];
+    return [titleOf(rec)];
+  }
+  function subLines(rec) {
+    if (rec.type === "lvclear") return ["せいかいりつ 90%いじょうで", "ごうかく！"];
+    if (rec.type === "mbest") return [(rec.award || "") + "の がんばりが、", "いちばん だったよ！"];
+    return [subOf(rec)];
+  }
+  function linesHtml(lines) { return lines.map(esc).join("<br>"); }
   function ymLabel(ym) { var p = String(ym).split("-"); return p.length === 2 ? (+p[0]) + "年" + (+p[1]) + "月" : String(ym); }
 
   function getAch(idx) {
@@ -672,8 +686,8 @@ window.fyRestoreText = function (text, code) { return text + "\n\n▼ ここを 
       return '<div style="position:relative;border:4px double ' + f.bd + ';border-radius:20px;background:' + f.bg + ';padding:18px 10px;margin-bottom:10px;text-align:center;color:' + f.tx + ';">' +
         (window.fyDemoBadgeHtml ? window.fyDemoBadgeHtml() : "") +
         '<div style="font-size:64px;line-height:1.15;">' + f.icon + '</div>' +
-        '<div style="font-size:' + (String(titleOf(rec)).length > 9 ? 24 : 28) + 'px;font-weight:900;margin:6px 0 2px;line-height:1.3;">' + esc(titleOf(rec)) + '</div>' +
-        '<div style="font-size:20px;font-weight:900;color:' + f.ac + ';">' + esc(subOf(rec)) + '</div>' +
+        '<div style="font-size:' + (String(titleOf(rec)).length > 9 ? 24 : 28) + 'px;font-weight:900;margin:6px 0 2px;line-height:1.3;word-break:keep-all;overflow-wrap:break-word;">' + linesHtml(titleLines(rec)) + '</div>' +
+        '<div style="font-size:20px;font-weight:900;color:' + f.ac + ';word-break:keep-all;overflow-wrap:break-word;">' + linesHtml(subLines(rec)) + '</div>' +
         '<div style="font-size:24px;font-weight:900;margin:10px 0 2px;">' + esc(rec.name) + ' さん</div>' +
         '<div style="font-size:14px;">' + dmd(rec) + '</div>' +
         (rec.pt ? '<div style="font-size:22px;font-weight:900;margin-top:8px;">🎁 +' + rec.pt + ' ポイント</div>' : '') +
@@ -684,8 +698,8 @@ window.fyRestoreText = function (text, code) { return text + "\n\n▼ ここを 
     return '<div style="position:relative;border:3px double ' + (sentG ? '#bbb' : f.bd) + ';border-radius:16px;background:' + (sentG ? '#eee' : f.bg) + ';padding:12px;margin-bottom:10px;text-align:center;color:' + (sentG ? '#888' : f.tx) + ';' + (sentG ? 'filter:grayscale(1);' : '') + '">' +
       (window.fyDemoBadgeHtml ? window.fyDemoBadgeHtml() : "") +
       '<div style="font-size:30px;line-height:1.2;">' + f.icon + '</div>' +
-      '<div style="font-size:17px;font-weight:900;margin:2px 0;">' + esc(titleOf(rec)) + '</div>' +
-      '<div style="font-size:15px;font-weight:800;color:' + f.ac + ';">' + esc(subOf(rec)) + '</div>' +
+      '<div style="font-size:17px;font-weight:900;margin:2px 0;word-break:keep-all;overflow-wrap:break-word;">' + linesHtml(titleLines(rec)) + '</div>' +
+      '<div style="font-size:15px;font-weight:800;color:' + f.ac + ';word-break:keep-all;overflow-wrap:break-word;">' + linesHtml(subLines(rec)) + '</div>' +
       '<div style="font-size:19px;font-weight:900;margin:4px 0;">' + esc(rec.name) + ' さん</div>' +
       '<div style="font-size:13px;margin:2px 0;">' + dmd(rec) + '</div>' +
       '<div style="font-size:34px;font-weight:900;letter-spacing:6px;color:' + f.ctx + ';background:' + f.cbg + ';border-radius:10px;padding:6px 0;margin-top:4px;">' + ((window.fyDemoOn && window.fyDemoOn()) ? "みほん" : esc(rec.code)) + '</div>' +
@@ -1924,9 +1938,14 @@ window.fyRestoreText = function (text, code) { return text + "\n\n▼ ここを 
     if (c) tryCode(c, false);
   };
 
-  /* ===== 音の順番：すごい！ → ファンファーレ → （4秒後に）toon / heon / 6do ===== */
+  /* ===== 音の順番：すごい！ → ファンファーレ → （4秒後に）toon / heon / 6do
+     2026-11-29：90〜99%の「ごうかく！」（zundaGoukakuAudio）の直後に呼ばれた誘導せりふ（audio6do など）も、
+     おなじ しくみ（delayedTimers・seqEndAt）を通して、ごうかくの声が 鳴り終わってから 鳴らすように した。
+     画面を移ったときは、今までどおり clearPendingTimers が delayedTimers を 止めるので、
+     次の画面に 鳴りこさない。 */
   var origPlay = window.playAudioCloned;
   var lastSugoiAt = 0;
+  var lastGoukakuAt = 0;
   var seqEndAt = 0;
   var delayedTimers = [];
   var unlockTimer = null;
@@ -1942,7 +1961,12 @@ window.fyRestoreText = function (text, code) { return text + "\n\n▼ ここを 
         seqEndAt = Date.now() + sM + 200 + fM + 100 + oM + 400;
       }
     }
-    if (DELAYED[id] && Date.now() - lastSugoiAt < 800) {
+    if (id === "zundaGoukakuAudio") { lastGoukakuAt = Date.now(); seqEndAt = 0; }
+
+    var sinceSugoi = Date.now() - lastSugoiAt;
+    var sinceGoukaku = Date.now() - lastGoukakuAt;
+
+    if (DELAYED[id] && sinceSugoi < 800 && sinceSugoi <= sinceGoukaku) {
       var sMs = getSoundDurationMs("sugoiAudio") || 1500;
       var fMs = getSoundDurationMs("tasseiFanfareAudio") || 3000;
       /* はじめて マスターを取るときは、声を とっておいて、おいわい画面が出たときに鳴らす */
@@ -1951,12 +1975,21 @@ window.fyRestoreText = function (text, code) { return text + "\n\n▼ ここを 
         seqEndAt = Date.now() + sMs + 200 + fMs + 400;
         return;
       }
-      var delay = sMs + 200 + MASTER_DELAY_MS;
-      var dur = getSoundDurationMs(id) || 2500;
       var fanfareEnd = sMs + 200 + fMs;
+      /* ファンファーレが MASTER_DELAY_MS（4秒）より長くても、鳴り終わってから 誘導せりふが 鳴るように、長いほうを つかう */
+      var delay = Math.max(sMs + 200 + MASTER_DELAY_MS, fanfareEnd + 200);
+      var dur = getSoundDurationMs(id) || 2500;
       var masterEnd = delay + dur;
       seqEndAt = Date.now() + Math.max(fanfareEnd, masterEnd) + 400;
       delayedTimers.push(setTimeout(function () { origPlay(id); }, delay));
+      return;
+    }
+    if (DELAYED[id] && sinceGoukaku < 800) {
+      var gMs = getSoundDurationMs("zundaGoukakuAudio") || 1500;
+      var gDelay = gMs + 200;
+      var gDur = getSoundDurationMs(id) || 2500;
+      seqEndAt = Date.now() + gDelay + gDur + 400;
+      delayedTimers.push(setTimeout(function () { origPlay(id); }, gDelay));
       return;
     }
     return origPlay(id);
@@ -2969,7 +3002,12 @@ window.fyRestoreText = function (text, code) { return text + "\n\n▼ ここを 
     var r = prevResult.apply(this, arguments);
     try {
       var rsOk = function () { var rs = document.getElementById("resultScreen"); return rs && !rs.classList.contains("hidden"); };
-      if (targetValue === 10 && selectedClef !== "do") fyWakabaVoice("zunda-next20.mp3", 3800, rsOk);
+      /* 2026-11-29：「次は20問トレーニングだ」の案内は、10問パーフェクトで「20問トレーニングへ」ボタンが
+         光っているときだけ 鳴らす（パーフェクトじゃないときは「もういちど10問」が光っているので、
+         案内と ボタンが ちぐはぐに ならないように） */
+      var titleEl = document.getElementById("resultTitleBig");
+      var was10Perfect = !!(titleEl && titleEl.textContent === "かんぺき！");
+      if (targetValue === 10 && selectedClef !== "do" && was10Perfect) fyWakabaVoice("zunda-next20.mp3", 3800, rsOk);
       /* カードが出て ボタンが ロックされている あいだは、光らせない（おいわいを 閉じたときに 光らせる） */
       setTimeout(function () { if (rsOk() && !window.__fyCelLock) fyNudge(document.querySelector("#resultButtonsWrap .accent")); }, 1200);
     } catch (e) {}
