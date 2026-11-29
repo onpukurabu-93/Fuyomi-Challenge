@@ -1,4 +1,4 @@
-/* ===== チェック場所ジャンプ一覧（このファイルだけ入れ替えれば、一覧が変わります） 1124r ===== */
+/* ===== チェック場所ジャンプ一覧（このファイルだけ入れ替えれば、一覧が変わります） 1124s ===== */
 /* 先生ページ（タブ3）の一番上に ならびます。ボタンを おすと じゅんびをして その場所へ いきます。 */
 function fyJmpClear(idx, list) { list.forEach(function (k) { try { localStorage.removeItem(k + idx); } catch (e) {} }); }
 
@@ -76,6 +76,12 @@ window.FY_JUMPS = [
     run: fyJmpSafe(function (idx) { fyJmpBase(idx); fyJmpSet(idx, "treble", 5); fyJmpSet(idx, "bass", 5); fyJmpSet(idx, "all", 5); fyJmpGo("grid"); }) },
   { label: "🎁 ポイントが たまった 状態（こうかんを ためす）", note: "マスター60ポイント・まいにち20ポイントに して、マスターの こうかん画面を ひらく",
     run: fyJmpSafe(function (idx) { Storage.set("fy_tp_" + idx, 60); Storage.set("fy_tpd_" + idx, 20); Storage.set("fy_pt_split_" + idx, true); fyJmpGo("click:fyNLPtM"); }) },
+  { label: "🎨 いまの プレイヤーの 色を つぎの色に かえる", note: "ピンク→オレンジ→イエロー→グリーン→ブルー→ブラックの じゅんで、きょうだいと 重ならない 色に かえる",
+    run: fyJmpSafe(function (idx) {
+      var c = window.fyBgNextColor ? window.fyBgNextColor(idx) : null;
+      var info = null; try { info = c && window.FY_BG_COLORS ? FY_BG_COLORS.filter(function (x) { return x.key === c; })[0] : null; } catch (e) {}
+      alert(info ? "いろを「" + info.emoji + " " + info.label + "」に しました。" : "いろを かえられませんでした（きょうだいが ぜんぶの いろを つかって いるかも）。");
+    }) },
   { label: "🎵 はじめて ごうかくカードの 直前", note: "ト音記号 レベル2の 直前（レベル1だけ 合格ずみ）。『⏩ あと1もんへ』で さいごの1問だけ",
     run: fyJmpSafe(function (idx) { fyJmpBase(idx); fyJmpSet(idx, "treble", 1); fyJmpDropAch(idx, ["lvclear"]); Storage.set("fy_ptgiven_" + idx, {}); fySkipSet(true); fyJmpGo("train:treble:2"); }) },
   { label: "🎼 ト音記号 れんぞくしょうの 直前", note: "ト音 レベル5の20問が すぐ始まる。パーフェクトで れんぞく10回に なり、カードが 出る",
@@ -151,7 +157,11 @@ window.FY_JUMPS = [
       }
       /* 2026-11-29：ポイントを2本立てにしたので、まいにちポイント（tpd_）と、仕分けずみの しるし（pt_split_）も
          ここで 消えるように（先生が 見つけた 不具合）。fy_tp_earn_・fy_tp_seq_ は 元から「tp_」で 消えていた。 */
-      var kill = /ptgiven|gift_used|demoseen|tempo_|songguide|countvoice|best|lvfail|color|ach|test_master|legend|glow|noprac|chunk_rec|chunk_max|do_test|debug_unlocked|allkeys|gatelock|practice_guide|lv5_openall|pass_|play_|half_id_|half_cnt_|tr5run_|bs5run_|run_now_|run_best_|perfect_total_|hanko_|tp_|tpd_|pt_split_|cel_pending_|log_|rep_last_/;
+      /* 2026-11-29（その2）：「color」は 以前 そのまま 入れて いたので、fy_bgcolor_（きょうだいの 色）まで
+         「color」の ぶぶんいっちで 消えて しまう ところだった（先生が 見つける 前に 自分で みつけた 不具合）。
+         fy_color_（ト音・ヘ音の 色なしモード の しるし）だけを 消すように「_color_」に して、
+         fy_bgcolor_ は 消さない ように した。 */
+      var kill = /ptgiven|gift_used|demoseen|tempo_|songguide|countvoice|best|lvfail|_color_|ach|test_master|legend|glow|noprac|chunk_rec|chunk_max|do_test|debug_unlocked|allkeys|gatelock|practice_guide|lv5_openall|pass_|play_|half_id_|half_cnt_|tr5run_|bs5run_|run_now_|run_best_|perfect_total_|hanko_|tp_|tpd_|pt_split_|cel_pending_|log_|rep_last_/;
       var del = [];
       for (var i = 0; i < localStorage.length; i++) {
         var k = localStorage.key(i);
