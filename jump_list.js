@@ -1,4 +1,4 @@
-/* ===== チェック場所ジャンプ一覧（このファイルだけ入れ替えれば、一覧が変わります） 1124q ===== */
+/* ===== チェック場所ジャンプ一覧（このファイルだけ入れ替えれば、一覧が変わります） 1124r ===== */
 /* 先生ページ（タブ3）の一番上に ならびます。ボタンを おすと じゅんびをして その場所へ いきます。 */
 function fyJmpClear(idx, list) { list.forEach(function (k) { try { localStorage.removeItem(k + idx); } catch (e) {} }); }
 
@@ -74,8 +74,8 @@ window.FY_JUMPS = [
     run: fyJmpSafe(function (idx) { Storage.set("fy_test_master_" + idx, true); Storage.set("fy_legend_opened_" + idx, false); location.reload(); }) },
   { label: "🃏 おんぷカードを ぜんぶ 開く", note: "ト音・ヘ音・全カードを レベル5まで 合格に して、おんぷカードの 画面を ひらく",
     run: fyJmpSafe(function (idx) { fyJmpBase(idx); fyJmpSet(idx, "treble", 5); fyJmpSet(idx, "bass", 5); fyJmpSet(idx, "all", 5); fyJmpGo("grid"); }) },
-  { label: "🎁 ポイントが たまった 状態（こうかんを ためす）", note: "マスター60ポイント・まいにち20ポイントに して、えらぶ画面を ひらく",
-    run: fyJmpSafe(function (idx) { Storage.set("fy_tp_" + idx, 60); Storage.set("fy_tpd_" + idx, 20); Storage.set("fy_pt_split_" + idx, true); fyJmpGo("click:fyNLPt"); }) },
+  { label: "🎁 ポイントが たまった 状態（こうかんを ためす）", note: "マスター60ポイント・まいにち20ポイントに して、マスターの こうかん画面を ひらく",
+    run: fyJmpSafe(function (idx) { Storage.set("fy_tp_" + idx, 60); Storage.set("fy_tpd_" + idx, 20); Storage.set("fy_pt_split_" + idx, true); fyJmpGo("click:fyNLPtM"); }) },
   { label: "🎵 はじめて ごうかくカードの 直前", note: "ト音記号 レベル2の 直前（レベル1だけ 合格ずみ）。『⏩ あと1もんへ』で さいごの1問だけ",
     run: fyJmpSafe(function (idx) { fyJmpBase(idx); fyJmpSet(idx, "treble", 1); fyJmpDropAch(idx, ["lvclear"]); Storage.set("fy_ptgiven_" + idx, {}); fySkipSet(true); fyJmpGo("train:treble:2"); }) },
   { label: "🎼 ト音記号 れんぞくしょうの 直前", note: "ト音 レベル5の20問が すぐ始まる。パーフェクトで れんぞく10回に なり、カードが 出る",
