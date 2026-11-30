@@ -2,7 +2,7 @@
 (function () { try { var st = document.createElement("style"); st.textContent = "@keyframes fyLB{0%{box-shadow:0 0 0 0 rgba(6,199,85,.85)}100%{box-shadow:0 0 0 16px rgba(6,199,85,0)}}.fyLineBlink{animation:fyLB 1.1s ease-out infinite;outline:3px solid #b9f6ca}"; document.head.appendChild(st); } catch (e) {} })();
 /* ★ 公式LINEの ID（せいとから せんせいへ おくる ボタンは、このトークを ちょくせつ ひらく） */
 window.FY_OA = "@892rfjzh";
-window.FY_EXTRAS_VER = "1124x";
+window.FY_EXTRAS_VER = "1124y";
 /* 2026-11-22：以前の テストで「あと1もんへ（テスト）」が ONの ままに なっていた 端末が あったので、1回だけ 強制的に けす */
 (function () { try { if (!localStorage.getItem("fy_cleared_test_skip_1124b")) { localStorage.removeItem("fy_test_skip"); localStorage.setItem("fy_cleared_test_skip_1124b", "1"); } } catch (e) {} })();
 /* 公式LINEを ちょくせつ ひらく（iPadでは うごいた。iPhoneでは 一覧が出る＝まちがいは おきない）。つかわない ときは false */
@@ -3883,7 +3883,11 @@ window.fyRestoreText = function (text, code) { return text + "\n\n▼ ここを 
     var names = Object.keys(by).sort();
     if (!names.length) { out.innerHTML = '<div style="color:#c62828;font-weight:800;font-size:13px;">❌ 本物の コードが 見つかりません' + (bad ? '（しるしが あわない コード ' + bad + '件）' : '') + '</div>'; return; }
     var cell = "border:1px solid #eadcc8;padding:2px 3px;text-align:center;font-size:11px;white-space:nowrap;";
-    var rows = [], tsv = ["なまえ\t正解率(前)\t正解率(後)\t正解率の伸び\t全部一発の回数\tレベル(前)\tレベル(後)\tレベルの伸び\tタイム(前)\tタイム(後)\tタイムの伸び\t練習日数\tふよみテスト合格\t演奏合格\t賞の案\t記録した日時"];
+    /* 2026-11-30：スプレッドシート用は、人数が多いと横にすごく長くなって見にくい、という
+       先生の指摘で、「名前を横に・こうもくを縦に」入れかえた（画面のプレビュー表は、
+       いままでどおり 名前が縦の ままにしておく。先生は プレビューは見やすいと言っていたので）。 */
+    var LEDGER_LABELS = ["なまえ", "正解率(前)", "正解率(後)", "正解率の伸び", "全部一発の回数", "レベル(前)", "レベル(後)", "レベルの伸び", "タイム(前)", "タイム(後)", "タイムの伸び", "練習日数", "ふよみテスト合格", "演奏合格", "賞の案", "記録した日時"];
+    var rows = [], ledgerCols = [];
     var best = { up: [-1, []], ga: [4, []], perf: [0, []], days: [0, []], td: [4, []] };
     function chk(k, v, n) { if (v > best[k][0]) best[k] = [v, [n]]; else if (v === best[k][0] && v > 0) best[k][1].push(n); }
     names.forEach(function (n) {
@@ -3896,7 +3900,10 @@ window.fyRestoreText = function (text, code) { return text + "\n\n▼ ここを 
       var v = g ? [g.rb >= 0 ? g.rb : "", g.rd >= 0 ? g.rd : "", ga, g.perf, g.lv0 >= 0 ? g.lv0 : "", g.lv1, up, g.tb >= 0 ? g.tb : "", g.ta >= 0 ? g.ta : "", td] : ["", "", "", "", "", "", "", "", "", ""];
       rows.push('<tr><td style="' + cell + 'font-weight:800;">' + esc(n) + '</td>' + v.map(function (x, i) { return '<td style="' + cell + '">' + (x === "" ? "—" : (i < 2 ? x + "%" : x)) + '</td>'; }).join("") +
         '<td style="' + cell + '">' + o.days + '</td><td style="' + cell + 'text-align:left;">' + (aw ? esc(aw.name) : "（古いコード）") + '</td></tr>');
-      tsv.push([n].concat(v, [o.days, o.pass, o.play, aw ? aw.name.replace(/^\S+\s/, "") : "", when]).join("\t"));
+      ledgerCols.push([n].concat(v, [o.days, o.pass, o.play, aw ? aw.name.replace(/^\S+\s/, "") : "", when]));
+    });
+    var tsv = LEDGER_LABELS.map(function (label, j) {
+      return [label].concat(ledgerCols.map(function (c) { return c[j]; })).join("\t");
     });
     function top(label, k, unit) { var b = best[k]; return b[1].length && b[0] > 0 ? '<div style="font-size:12px;margin:2px 0;">' + label + '：<b>' + b[1].map(esc).join("、") + '</b>（' + b[0] + unit + '）</div>' : ''; }
     var th = cell + "background:#f6ecd8;";
@@ -3908,7 +3915,7 @@ window.fyRestoreText = function (text, code) { return text + "\n\n▼ ここを 
       '<textarea id="fbTsv" readonly style="width:100%;height:60px;font-size:10px;box-sizing:border-box;margin-top:6px;-webkit-user-select:text;user-select:text;">' + esc(tsv.join("\n")) + '</textarea>' +
       '<button class="modal-btn" style="background:#2e7d32;font-size:13px;padding:9px;" onclick="fyBulkCopy(this)">📋 スプレッドシート用に コピー</button>' +
       '<a href="' + FY_LEDGER_SHEET_URL + '" target="_blank" rel="noopener" style="display:block;text-decoration:none;text-align:center;border-radius:10px;padding:9px;font-size:13px;font-weight:700;background:#1565c0;color:#fff;margin-top:4px;">📊 台帳の スプレッドシートを ひらく</a>' +
-      '<div style="font-size:11px;color:#806c5a;">コピーしたあと、上のボタンでシートを開いて、A1に貼ると、1人 1行で 入ります。</div>';
+      '<div style="font-size:11px;color:#806c5a;">コピーしたあと、上のボタンでシートを開いて、A1に貼ると、こうもくが縦・1人 1れつ（たて）で入ります（人数が増えても、よこに長くなりません）。</div>';
   }
   window.fyBulkCopy = function (btn) {
     var ta = document.getElementById("fbTsv"), ok = false;
