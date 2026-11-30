@@ -418,7 +418,7 @@ input, textarea { -webkit-user-select:text; user-select:text; }
 
     <div id="cardArea" class="card-area">
       <div id="qCountBadge" class="q-count-badge hidden">あと 10 問</div>
-      <div id="fyProg" class="hidden" style="height:12px;background:#eadcc8;border-radius:8px;margin:4px 10px 2px;position:relative;overflow:visible;"><div id="fyProgIn" style="height:100%;width:0%;background:linear-gradient(90deg,#ffd54f,#ff9800);border-radius:8px;transition:width .25s;"></div><span id="fyProgStar" style="position:absolute;right:-4px;top:-9px;font-size:22px;">⭐</span></div>
+      <div id="fyProg" class="hidden" style="height:12px;background:#eadcc8;border-radius:8px;position:absolute;left:10px;right:10px;top:4px;z-index:6;overflow:visible;"><div id="fyProgIn" style="height:100%;width:0%;background:linear-gradient(90deg,#ffd54f,#ff9800);border-radius:8px;transition:width .25s;"></div><span id="fyProgStar" style="position:absolute;right:-4px;top:-9px;font-size:22px;">⭐</span></div>
       <button id="arrowLeft" class="arrow arrow-left" onclick="previousCard()">‹</button>
 
       <div class="note-card-wrap">
@@ -1460,7 +1460,7 @@ function fyToggleGlow(kind) {
 })();
 /* 🔢 版の ばんごう（テスト中だけ トップ画面の いちばん上に 出す。公開の まえに SHOW_VERSION を false に する） */
 var SHOW_VERSION = true;
-var FY_INDEX_VER = "1124s";
+var FY_INDEX_VER = "1124w";
 function fyShowVersion() {
   try {
     var el = document.getElementById("fyVerBar"); if (!el || !SHOW_VERSION) return;
@@ -2685,6 +2685,6 @@ showSelectScreen();
    あいことば がめんが きめる（2026-11-17 から：とうろくには あいことばが 必要な ため、
    ここでは なまえの とうろく がめんを 出さない）。 */
 </script>
-<script src="app-extras.js?v=20261124s"></script>
+<script src="app-extras.js?v=20261124w"></script>
 </body>
 </html>
