@@ -2,7 +2,7 @@
 (function () { try { var st = document.createElement("style"); st.textContent = "@keyframes fyLB{0%{box-shadow:0 0 0 0 rgba(6,199,85,.85)}100%{box-shadow:0 0 0 16px rgba(6,199,85,0)}}.fyLineBlink{animation:fyLB 1.1s ease-out infinite;outline:3px solid #b9f6ca}"; document.head.appendChild(st); } catch (e) {} })();
 /* ★ 公式LINEの ID（せいとから せんせいへ おくる ボタンは、このトークを ちょくせつ ひらく） */
 window.FY_OA = "@892rfjzh";
-window.FY_EXTRAS_VER = "1124w";
+window.FY_EXTRAS_VER = "1124x";
 /* 2026-11-22：以前の テストで「あと1もんへ（テスト）」が ONの ままに なっていた 端末が あったので、1回だけ 強制的に けす */
 (function () { try { if (!localStorage.getItem("fy_cleared_test_skip_1124b")) { localStorage.removeItem("fy_test_skip"); localStorage.setItem("fy_cleared_test_skip_1124b", "1"); } } catch (e) {} })();
 /* 公式LINEを ちょくせつ ひらく（iPadでは うごいた。iPhoneでは 一覧が出る＝まちがいは おきない）。つかわない ときは false */
@@ -3850,6 +3850,8 @@ window.fyRestoreText = function (text, code) { return text + "\n\n▼ ここを 
 
   /* 先生の 台帳用 スプレッドシート（URLを かえたい ときは、ここだけ 書きなおす） */
   var FY_LEDGER_SHEET_URL = "https://docs.google.com/spreadsheets/d/1-hYFEfmWMxeJOYiORlS8a0pCl6NY1Pg9AICNiPoQuLw/edit?usp=drivesdk";
+  /* 2026-11-30：⑥ 先生のメモ（別の IIFE の中）からも 同じ URL を つかいたいので、window に も のせる。 */
+  window.FY_LEDGER_SHEET_URL = FY_LEDGER_SHEET_URL;
 
   /* ===== まとめて 集計（先生ページ）：LINEの メッセージを いっぱい 貼る → ひょう ＋ 賞の あん ＋ スプレッドシート用コピー ===== */
   window.fyBulkRun = function () {
@@ -3921,7 +3923,7 @@ window.fyRestoreText = function (text, code) { return text + "\n\n▼ ここを 
       bk.style.cssText = "background:#e8f5e9;border:2px solid #43a047;border-radius:12px;padding:8px;margin-bottom:14px;";
       bk.innerHTML =
         '<div style="font-size:13px;font-weight:bold;color:#5b4636;margin-bottom:4px;text-align:left;">📊 イベントの きろくを まとめて 集計</div>' +
-        '<div style="text-align:left;font-size:11px;color:#806c5a;margin-bottom:4px;">LINEで 届いた メッセージを、いくつでも 続けて 貼ってください。</div>' +
+        '<div style="text-align:left;font-size:11px;color:#806c5a;margin-bottom:4px;">LINEで 届いた メッセージを、いくつでも 続けて 貼ってください（イベント用の まえ／あとの 比較です。ふだんの 台帳は 下の「⑥ 先生の メモ」を つかってください）。</div>' +
         '<textarea id="fbIn" class="modal-input" style="height:100px;font-size:12px;" placeholder="ここに ぜんぶ 貼る"></textarea>' +
         '<div style="display:flex;gap:6px;">' +
         '<button class="modal-btn" style="background:#43a047;font-size:13px;padding:9px;flex:1;" onclick="fyBulkRun()">集計 する</button>' +
@@ -4093,8 +4095,10 @@ window.fyRestoreText = function (text, code) { return text + "\n\n▼ ここを 
         '<button class="modal-btn" style="background:#ec407a;font-size:14px;padding:10px;" id="fuGiftBtn">プレゼントの コードを つくる</button>' +
         '<div id="fuGiftOut"></div></details>' +
         '<details id="fuMemoBox" style="margin-top:10px;border-top:2px solid #c8e6c9;"><summary style="font-size:14px;font-weight:900;color:#5b4636;padding:10px 0;">⑥ 💾 先生の メモ（台帳・バックアップ）</summary>' +
-        '<div style="font-size:12px;color:#806c5a;text-align:left;line-height:1.6;">この たんまつで 出した 合格コードと プレゼントの きろくです。</div>' +
+        '<div style="font-size:12px;color:#806c5a;text-align:left;line-height:1.6;">この たんまつで 出した 合格コードと プレゼントの きろくです（ふだんの 台帳用。イベントの まえ／あとの 比較は、下の「📊 イベントの きろくを まとめて 集計」を つかってください）。</div>' +
         '<button class="modal-btn" style="background:#00897b;font-size:14px;padding:10px;" id="fuLedgerBtn">📋 台帳用に コピー（スプレッドシートに 貼る）</button>' +
+        '<a href="' + (window.FY_LEDGER_SHEET_URL || "") + '" target="_blank" rel="noopener" style="display:block;text-decoration:none;text-align:center;border-radius:10px;padding:9px;font-size:13px;font-weight:700;background:#1565c0;color:#fff;margin-top:4px;">📊 台帳の スプレッドシートを ひらく</a>' +
+        '<div style="font-size:11px;color:#806c5a;margin-top:2px;">コピーしたあと、上のリンクで シートを ひらいて、A1に 貼ってください。</div>' +
         '<button class="modal-btn" style="background:#5c6bc0;font-size:14px;padding:10px;" id="fuBkBtn">💾 バックアップを コピー</button>' +
         '<textarea id="fuBkIn" class="modal-input" rows="2" placeholder="📥 もどすとき：バックアップの 文を ここに 貼る" style="font-size:13px;"></textarea>' +
         '<button class="modal-btn" style="background:#8d6e63;font-size:14px;padding:10px;" id="fuBkRestore">📥 バックアップから もどす</button>' +
