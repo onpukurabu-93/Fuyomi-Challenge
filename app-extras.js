@@ -2,7 +2,7 @@
 (function () { try { var st = document.createElement("style"); st.textContent = "@keyframes fyLB{0%{box-shadow:0 0 0 0 rgba(6,199,85,.85)}100%{box-shadow:0 0 0 16px rgba(6,199,85,0)}}.fyLineBlink{animation:fyLB 1.1s ease-out infinite;outline:3px solid #b9f6ca}"; document.head.appendChild(st); } catch (e) {} })();
 /* ★ 公式LINEの ID（せいとから せんせいへ おくる ボタンは、このトークを ちょくせつ ひらく） */
 window.FY_OA = "@892rfjzh";
-window.FY_EXTRAS_VER = "1124s";
+window.FY_EXTRAS_VER = "1124w";
 /* 2026-11-22：以前の テストで「あと1もんへ（テスト）」が ONの ままに なっていた 端末が あったので、1回だけ 強制的に けす */
 (function () { try { if (!localStorage.getItem("fy_cleared_test_skip_1124b")) { localStorage.removeItem("fy_test_skip"); localStorage.setItem("fy_cleared_test_skip_1124b", "1"); } } catch (e) {} })();
 /* 公式LINEを ちょくせつ ひらく（iPadでは うごいた。iPhoneでは 一覧が出る＝まちがいは おきない）。つかわない ときは false */
@@ -577,6 +577,11 @@ window.fyRestoreText = function (text, code) { return text + "\n\n▼ ここを 
      アプリが始まったばかりの「スタート記念」として ランクの基準を 低くしてある。
      数えるのは「全カード レベル5・20問 ぜんぶ いっぱつ せいかい」の 通算回数（連続でなくてよい）。 */
   var HALF_START_PERIOD = "2026-H2";
+  /* 2026-11-30：大会の 回数は 2027年1月1日から 数える（先生の指示）。
+     バナーを 薄くする 日（showMeijinBar の中）も、ここから 読む。日付を 変えるときは
+     ここ 1か所だけ 直せば すむ。 */
+  var FY_HALF_COUNT_FROM = "2027-01-01";
+  function fyHalfCountingStarted() { return new Date() >= new Date(FY_HALF_COUNT_FROM + "T00:00:00"); }
   var HALF_STARS = ["🥉", "🥈", "🥇"];
   /* 2026-11-24：シリーズ名「ふよみ メダル」。🥉＝銅メダル／🥈＝銀メダル／🥇＝金メダル（金メダルをとった子は「ふよみ名人」）。
      「年度」はやめて、月の はんいで 書く（先生の指示）。 */
@@ -651,7 +656,11 @@ window.fyRestoreText = function (text, code) { return text + "\n\n▼ ここを 
         storedId = curId;
       }
       var cnt = Storage.getNumber("fy_half_cnt_" + idx, 0);
-      if (isAll5Perfect) {
+      /* 2026-11-30：FY_HALF_COUNT_FROM（2027年1月1日）より 前は、パーフェクトを とっても
+         回数を 増やさない（先生の指示：12/20〜12/31の 練習ロック解除ぶんは、まだ 大会の 回数に
+         入れない）。cnt が 増えなければ、下の ランク判定（cnt >= ranks[ri]）も 発火しないので、
+         メダルの カードも この間は 作られない。 */
+      if (isAll5Perfect && fyHalfCountingStarted()) {
         cnt = cnt + 1;
         Storage.set("fy_half_cnt_" + idx, cnt);
       }
@@ -1727,6 +1736,11 @@ window.fyRestoreText = function (text, code) { return text + "\n\n▼ ここを 
     return rp0;
   };
   /* 🏅 名人に ちょうせん中：全カード レベル5の 20問を はじめる ときに、いまの れんぞくを 見せる（マスターを とったあとから） */
+  /* 2026-11-29：半期メダルの バナーは、「2026-H2」の きかんが 本当は 10月から はじまって いるのに、
+     ひょうじは「2027年1月〜3月」と でる ため、先生から見て「今は 期間外」に 見える。
+     2026-11-30：先生の指示で、大会の 回数も バナーを 薄くする 日も 同じ FY_HALF_COUNT_FROM
+     （2027年1月1日）に そろえた。それより 前は、バナーを 薄く（半透明）して、
+     その日に なったら 通常の 濃さに もどす。 */
   function showMeijinBar() {
     var idx = activeProfileIndex;
     var bar = document.getElementById("fyMeijinBar");
@@ -1747,7 +1761,9 @@ window.fyRestoreText = function (text, code) { return text + "\n\n▼ ここを 
       var cnt = (storedId === curId) ? Storage.getNumber("fy_half_cnt_" + idx, 0) : 0;
       var ranks = halfRanks(curId), next = -1;
       for (var ri = 0; ri < ranks.length; ri++) if (cnt < ranks[ri]) { next = ri; break; }
-      bar.textContent = "🏅 " + HALF_SERIES_NAME + "　" + halfLabel(curId) + "　ただいま " + cnt + "回" + (next === -1 ? "（🥇 金メダル たっせい ずみ！）" : "　つぎの ランクまで あと " + (ranks[next] - cnt) + "回");
+      bar.innerHTML = "🏅 " + HALF_SERIES_NAME + "　" + halfLabel(curId) + "<br>" + "ただいま " + cnt + "回" + (next === -1 ? "（🥇 金メダル たっせい ずみ！）" : "　つぎの ランクまで<br>あと " + (ranks[next] - cnt) + "回");
+      var dimNow = !fyHalfCountingStarted();
+      bar.style.opacity = dimNow ? "0.45" : "";
       bar.style.display = "";
     }
     else bar.style.display = "none";
@@ -1947,10 +1963,20 @@ window.fyRestoreText = function (text, code) { return text + "\n\n▼ ここを 
      じっさいに「あそぶ」ボタン（6つのド・おんぷカード・レジェンドへの みち）を 押したときだけ、
      とうろく（あいことば）が 必要に なる。とうろく されていれば true、されていなければ
      あいことば がめんを 出して false を かえす（よびもとは、false の ときは なにも しない）。 */
+  /* 2026-11-30：冬休みイベントは 12月20日（日）から。それより前は、合言葉を 入れて とうろくは
+     できるけど、じっさいに あそぶ ボタンを 押しても れんしゅう画面には 入れず、
+     「いつから れんしゅうできるか」を おしえる がめんを 出す（先生の 指示：早めに 合言葉を
+     配っても 良いが、12月20日までは プレイできないように ロックする）。 */
+  var FY_PLAY_LOCK_UNTIL = "2026-12-20";
+  function fyPlayLocked() { return new Date() < new Date(FY_PLAY_LOCK_UNTIL + "T00:00:00"); }
   window.fyRequireLogin = function () {
-    if (isRegistered(activeProfileIndex)) return true;
-    window.fyGateAddPlayerCode();
-    return false;
+    if (!isRegistered(activeProfileIndex)) { window.fyGateAddPlayerCode(); return false; }
+    if (fyPlayLocked()) {
+      var nm = profiles[activeProfileIndex] || "";
+      fySay("とうろく かんりょう！\n" + nm + " さん\n\n12月20日（日）から\nれんしゅうできるよ。\nもうすこし まっててね！", "zunda-lock.mp3");
+      return false;
+    }
+    return true;
   };
 
   var origSwitch = window.switchProfile;
