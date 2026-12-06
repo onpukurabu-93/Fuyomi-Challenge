@@ -1968,7 +1968,10 @@ window.fyRestoreText = function (text, code) { return text + "\n\n▼ ここを 
      「いつから れんしゅうできるか」を おしえる がめんを 出す（先生の 指示：早めに 合言葉を
      配っても 良いが、12月20日までは プレイできないように ロックする）。 */
   var FY_PLAY_LOCK_UNTIL = "2026-12-20";
-  function fyPlayLocked() { return new Date() < new Date(FY_PLAY_LOCK_UNTIL + "T00:00:00"); }
+  function fyPlayLocked() {
+  if (window.fyDemoOn && window.fyDemoOn()) return false;
+  return new Date() < new Date(FY_PLAY_LOCK_UNTIL + "T00:00:00");
+}
   window.fyRequireLogin = function () {
     if (!isRegistered(activeProfileIndex)) { window.fyGateAddPlayerCode(); return false; }
     if (fyPlayLocked()) {
