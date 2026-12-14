@@ -2559,7 +2559,7 @@ function showTeacherAuth() {
   document.getElementById("teacherAuthBox").classList.remove("hidden"); document.getElementById("teacherContentBox").classList.add("hidden");
   document.getElementById("teacherPassInput").value = "";
   /* ★ 先生パスワードなしで ひらく（まだ だれも つかっていない あいだだけ）。もどすときは、下の true を false に する */
-  const SKIP_TEACHER_PASS = false;
+  const SKIP_TEACHER_PASS = true;
   if (SKIP_TEACHER_PASS) {
     document.getElementById("teacherAuthBox").classList.add("hidden"); document.getElementById("teacherContentBox").classList.remove("hidden"); renderTeacherView();
   }
