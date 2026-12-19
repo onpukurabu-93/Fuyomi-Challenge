@@ -1641,17 +1641,6 @@ window.fyRestoreText = function (text, code) { return text + "\n\n▼ ここを 
     halfRankRecs.forEach(function (r) { cel.push(r); });
     if (halfEndRec) cel.push(halfEndRec);
 
-    /* 🎴 レベル1〜4「はじめて ごうかく」カード：この回で ごうかくに なった ときだけ、1まいきり（クレフごと・レベルごと） */
-    if (lvlJustCleared && lvClearedEither(selectedClef, selectedLevel)) {
-      var lvClefLabel = selectedClef === "treble" ? "ト音記号" : selectedClef === "bass" ? "ヘ音記号" : selectedClef === "all" ? "全カード" : null;
-      if (lvClefLabel) {
-        var lvN = selectedClef + "_" + selectedLevel;
-        if (!hasN("lvclear", lvN)) {
-          var lvRec = addAch(idx, "lvclear", lvN, { ev: lvClefLabel, award: lvClefLabel + " レベル" + selectedLevel + " はじめて ごうかく", clef: selectedClef, lv: selectedLevel });
-          if (lvRec) cel.push(lvRec);
-        }
-      }
-    }
 
     try { initProfiles(); } catch (e) {}
 
